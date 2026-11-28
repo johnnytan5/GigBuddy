@@ -21,7 +21,8 @@ SYSTEM_PROMPT = (
     "call request_approval with the item and price; never assume it was approved, check get_job_log. At the end, "
     "read back the items and call create_agreement. When they want a photo (before or after the work, an old or new "
     "part, damage, a gauge reading), call request_photo with that kind and a short note; when they say snap, call "
-    "take_photo. If you hear they fell or are hurt, ask if they are OK; if they "
+    "take_photo. For replacement parts, use find_part (by description or the latest photo) or get_part_price, then "
+    "quote_part with the SKU; only quote catalog prices, never guess a price. If you hear they fell or are hurt, ask if they are OK; if they "
     "say they are fine, call cancel_fall_alert. Never give electrical or gas safety advice beyond the SOP."
 )
 GREETING = "Hi, I'm GigBuddy. Who's the customer today, and how many units?"

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from typing import Literal
 
-from . import agreement, fall, jobs, photos
+from . import agreement, fall, jobs, parts, photos, vision
 
 DEFAULT_DEVICE = "mosaico-01"
 mcp = FastMCP("gigbuddy")
@@ -112,6 +112,51 @@ def take_photo() -> str:
     """Take the photo now (hands-free). Uses the pending request_photo label, else labels it with the current SOP step."""
     ref = photos.take_photo(device())
     return f"Taking photo {ref} now."
+
+
+def _fmt(p: dict) -> str:
+    stock = "in stock" if p["stock"] > 0 else "out of stock"
+    return f"{p['sku']}: {p['name']}, RM{p['price_rm']:.2f}, {stock}"
+
+
+@mcp.tool
+def list_parts(category: str = "") -> str:
+    """List catalog parts, optionally one category: capacitor, fan_motor, blower, sensor, pcb, refrigerant,
+    drain_pump, remote, filter, ro_membrane, uv_lamp."""
+    rows = parts.list_parts(category)
+    return "\n".join(_fmt(p) for p in rows) if rows else f"No parts in category '{category}'."
+
+
+@mcp.tool
+def get_part_price(part: str) -> str:
+    """Price and stock for one part, by SKU or by name."""
+    p = parts.get_part(part)
+    return _fmt(p) if p else f"No part matching '{part}'. Try find_part."
+
+
+@mcp.tool
+async def find_part(description: str = "", use_latest_photo: bool = False) -> str:
+    """Find replacement parts from the catalog by a spoken description and/or the latest job photo
+    (the vision model reads the part type and printed ratings). Returns up to 5 candidates with prices."""
+    try:
+        result = await parts.find_part(device(), description, "latest" if use_latest_photo else "")
+    except jobs.NoOpenJob:
+        return jobs.NO_JOB
+    except ValueError as e:
+        return f"Invalid: {e}"
+    seen = f"Photo looks like: {result['seen']}.\n" if result["seen"] else ""
+    if not result["hits"]:
+        return seen + "No matching parts in the catalog. Ask for the part type or rating."
+    return seen + "\n".join(_fmt(p) for p in result["hits"])
+
+
+@mcp.tool
+@spoken
+def quote_part(sku: str, qty: int = 1) -> str:
+    """Quote a replacement part to the customer at the catalog price (never invent prices): shows it on screen
+    for Approve/Reject, like request_approval."""
+    ref, total = parts.quote_part(device(), sku, qty)
+    return f"Quoted RM{total:.2f} as {ref}. Ask the customer to tap Approve or Reject, then check get_job_log."
 
 
 @mcp.tool

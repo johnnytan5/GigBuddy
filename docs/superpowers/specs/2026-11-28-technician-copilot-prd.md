@@ -95,6 +95,10 @@ String limits on device: title 64, detail 256, item 96, each line 64, max 8 line
 | `create_agreement` | `items:[{"desc":str,"price_rm":float}], notes:str=""` | stores agreement, shows `agreement` view, returns id + server total |
 | `request_photo` | `kind:before\|after\|old_part\|new_part\|damage\|reading, note:str=""` | Shows the `photo` view with that label; the upload is stored under it |
 | `take_photo` | none | Hands-free shot: sets `capture:true` on the pending request, or makes a step-labelled one |
+| `list_parts` | `category:str=""` | Catalog parts with SKU, price, stock |
+| `get_part_price` | `part:str` (SKU or name) | One part's price and stock |
+| `find_part` | `description:str="", use_latest_photo:bool=False` | Up to 5 catalog matches; with a photo the vision model reads part type and printed ratings first |
+| `quote_part` | `sku:str, qty:int=1` | Shows the part at the catalog price for Approve/Reject (price never comes from the LLM) |
 | `check_sop_photo` | none | P2: vision verdict for latest photo vs current step criteria |
 | `cancel_fall_alert` | none | cancels a pending fall alert |
 
