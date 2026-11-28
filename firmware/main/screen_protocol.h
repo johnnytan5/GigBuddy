@@ -14,5 +14,5 @@ typedef struct {
     double price_rm, total_rm;
 } screen_view_t;
 
-/* Parse the server's screen JSON. False on malformed JSON or unknown view. Strings are truncated to fit. */
+/* Parse the server's screen JSON. Display text is bounded. Action IDs, amounts and receipt URLs must be valid. */
 bool screen_parse(const char *json, screen_view_t *out);

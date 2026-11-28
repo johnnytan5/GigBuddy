@@ -30,5 +30,25 @@ export ESP_ROM_ELF_DIR="$IDF_TOOLS_PATH/tools/esp-rom-elfs/20260528"
 export PATH="$IDF_PYTHON_ENV_PATH/bin:$compiler_bin:$configdep_bin:$PATH"
 
 cd "$project_root"
+if [[ "${1:-}" == "--idea" ]]; then
+    shift
+    export ESP_IRIS_PYTHON="${ESP_IRIS_PYTHON:-$project_root/.tools/idea-python/bin/python}"
+    if [[ ! -x "$ESP_IRIS_PYTHON" ]]; then
+        echo "Set up the IDEA packaging environment in firmware/README.md first." >&2
+        exit 1
+    fi
+    # The IDEA has its own retained layout, Kconfig and build cache.
+    if [[ "${1:-}" == "--private" ]]; then
+        shift
+        if [[ ! -f sdkconfig.local ]]; then
+            echo "Create sdkconfig.local with the settings in firmware/README.md first." >&2
+            exit 1
+        fi
+        "${python_bins[0]}" scripts/apply_local_config.py idea/build-private/sdkconfig
+        exec "${python_bins[0]}" "$IDF_PATH/tools/idf.py" -C idea -B "$project_root/idea/build-private" \
+            --preview -D IDF_TARGET=esp32s31 -D GIGBUDDY_PRIVATE_BUILD=ON "$@"
+    fi
+    exec "${python_bins[0]}" "$IDF_PATH/tools/idf.py" -C idea --preview -D IDF_TARGET=esp32s31 "$@"
+fi
 "${python_bins[0]}" "$project_root/scripts/apply_local_config.py"
 exec "${python_bins[0]}" "$IDF_PATH/tools/idf.py" "$@"

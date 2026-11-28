@@ -13,12 +13,14 @@ flags=(-std=c11 -Wall -Wextra -Werror -g -Itests/host/stubs -Imain)
 "$cc" "${flags[@]}" tests/host/test_fall_detect.c main/fall_detect.c -lm -o "$out/test_fall_detect"
 "$out/test_fall_detect"
 
+"$cc" -Itests/ui/stubs "${flags[@]}" tests/host/test_gigbuddy_session.c -o "$out/session"
+"$out/session"
+
 cjson="$(ls -d managed_components/espressif__cjson/cJSON 2>/dev/null || true)"
 if [[ -n "$cjson" ]]; then
-    for t in screen_protocol views_logic; do
-        [[ -f "tests/host/test_$t.c" ]] || continue
+    for t in screen_protocol signature gigbuddy_client; do
         srcs=(main/screen_protocol.c)
-        [[ "$t" == views_logic ]] && srcs+=(main/views_logic.c)
+        [[ "$t" == signature ]] && srcs=(main/signature.c)
         "$cc" "${flags[@]}" -I"$cjson" "tests/host/test_$t.c" "${srcs[@]}" "$cjson/cJSON.c" -lm -o "$out/test_$t"
         "$out/test_$t"
     done

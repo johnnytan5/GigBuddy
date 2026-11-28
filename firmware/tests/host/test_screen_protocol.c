@@ -37,6 +37,10 @@ int main(void)
     assert(screen_parse("{\"version\":5,\"view\":\"step\"}", &v) && v.kind == VIEW_STEP && v.title[0] == '\0');
 
     assert(!screen_parse("{\"version\":6,\"view\":\"dance\",\"data\":{}}", &v));
+    assert(!screen_parse("{\"version\":-1,\"view\":\"idle\"}", &v));
+    assert(!screen_parse("{\"version\":5,\"view\":\"approval\",\"data\":{\"id\":\"ap_1\",\"item\":\"Gas\"}}", &v));
+    assert(!screen_parse("{\"version\":5,\"view\":\"agreement\",\"data\":{\"id\":\"ag_1/other\",\"lines\":[\"a\"],\"total_rm\":2}}", &v));
+    assert(!screen_parse("{\"version\":5,\"view\":\"qr\",\"data\":{\"url\":\"bad\"}}", &v));
     assert(!screen_parse("not json", &v));
     assert(!screen_parse(NULL, &v));
 

@@ -1,6 +1,9 @@
-# Copy to sdkconfig.local before the first build. This file contains no secrets.
-# Optional fallback; leave empty to configure Wi-Fi on the touchscreen.
-CONFIG_MYBOT_DEVICE_API_BASE_URL="https://botstation.agora.io/api"
+# Copy to sdkconfig.local. Values here are compiled into the device image.
+CONFIG_GIGBUDDY_API_BASE=""
+CONFIG_GIGBUDDY_DEVICE_ID="mosaico-01"
+CONFIG_GIGBUDDY_DEVICE_KEY=""
+# The server uses ENABLE_STRING_UID=true for this WHIP transport.
+CONFIG_MYBOT_APP_ID=""
+CONFIG_MYBOT_APP_CERT=""
 CONFIG_MYBOT_WHIP_BASE_URL="https://ap-webrtc-whip.ap.sd-rtn.com"
-CONFIG_MYBOT_HARDWARE_MODEL="mosaico"
-
+# Wi-Fi can be set on the touch screen.

@@ -5,7 +5,8 @@ test_build="$(mktemp -d "${TMPDIR:-/tmp}/mosaico-aec-test.XXXXXX")"
 trap 'rm -rf "$test_build"' EXIT
 cd "$project_root"
 test_cc="${CC:-clang}"
-flags=(-std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-omit-frame-pointer
+sanitizers="${SANITIZERS:-address,undefined}"
+flags=(-std=c11 -Wall -Wextra -Werror -g "-fsanitize=$sanitizers" -fno-omit-frame-pointer
     -Itests/host/stubs -Imain
     -Imanaged_components/espressif__esp-sr/include/esp32s31
     -Imanaged_components/espressif__esp_audio_effects/include
@@ -27,4 +28,4 @@ for bypass in 0 1; do
     done
     "$test_build/test_aec" 513
 done
-echo 'PASS: paired AEC/capture routing, continuity, resets and errors (ASan/UBSan, normal and bypass).'
+echo "PASS: paired AEC/capture routing, continuity, resets and errors ($sanitizers, normal and bypass)."
