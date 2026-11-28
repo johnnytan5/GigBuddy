@@ -1,7 +1,8 @@
 import secrets
+from pathlib import Path
 
-from fastapi import FastAPI
-from starlette.responses import JSONResponse
+from fastapi import FastAPI, HTTPException
+from starlette.responses import FileResponse, JSONResponse
 
 from . import device_api, phone, public_api, tools
 from .config import get_settings
@@ -35,3 +36,12 @@ app.mount("/mcp", BearerAuth(mcp_app))
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/pitch", include_in_schema=False)
+def pitch():
+    """Public pitch deck: a single self-contained HTML file dropped into DATA_DIR (not in git)."""
+    deck = Path(get_settings().data_dir) / "pitch.html"
+    if not deck.is_file():
+        raise HTTPException(404, "no pitch deck uploaded")
+    return FileResponse(deck, media_type="text/html")
