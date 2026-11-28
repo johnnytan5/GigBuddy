@@ -188,3 +188,9 @@ def test_simulated_runs_are_labelled():
     jobs.start_job("sim-01", "Fake")
     job = get_db().execute("SELECT * FROM jobs WHERE device_id='sim-01'").fetchone()
     assert report.summary(job).startswith("🧪 <b>SIMULATED RUN</b>")
+
+
+def test_demo_page_is_public(client):
+    r = client.get("/demo/")
+    assert r.status_code == 200 and "GigBuddy" in r.text
+    assert client.get("/demo/sample-service-report.pdf").content[:4] == b"%PDF"

@@ -26,6 +26,8 @@ FAKE = {
                       "4. Inspect the control board\n5. Test the status LED circuit\n6. Test the dispense valve actuator\n"
                       "7. Replace faulty parts\n8. Power-on and dispense test\n\nJob log so far:\n"
                       "finding: status LED not lighting\nfinding: LED polarity reversed, fixed",
+    "list_parts": "LED-5-GRN LED 5 mm green RM0.20; LED-5-RED LED 5 mm red RM0.20",
+    "get_part_price": "LED-5-GRN LED 5 mm green RM0.20",
     "get_next_step": "Step 6 of 8: Test the dispense valve actuator. Run the valve servo through open and close.",
 }
 
@@ -56,7 +58,7 @@ async def main() -> None:
                 for c in calls:
                     history.append({"role": "tool", "tool_call_id": c["id"], "content": FAKE.get(c["function"]["name"], "OK")})
                 m = await ask()
-                print(f"  ...after tools: {m.get('content')!r}")
+                print(f"  ...after tools: {m.get('content')!r}  tools={[c['function']['name'] + c['function']['arguments'] for c in m.get('tool_calls') or []]}")
                 history.append({"role": "assistant", "content": m.get("content") or ""})
             print()
 

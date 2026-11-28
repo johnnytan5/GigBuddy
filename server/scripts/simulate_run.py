@@ -32,7 +32,7 @@ SCRIPT = [
     ("Technician", "Yes, quote one 220 ohm resistor."),
     ("Technician", "Okay resistor in, LED is on now. Take an after photo, snap."),
     ("Technician", "Did I forget anything?"),
-    ("Technician", "Valve servo works, I tested it. Okay wrap up: diagnosis fee, board repair labour and the resistor."),
+    ("Technician", "Valve servo works, I tested it. Okay wrap up: diagnosis fee and the resistor."),
     ("Technician", "Send the report to my supervisor."),
 ]
 t0 = time.monotonic()

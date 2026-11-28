@@ -1,6 +1,9 @@
 import secrets
 
 from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
 from starlette.responses import JSONResponse
 
 from . import device_api, phone, public_api, tools
@@ -30,6 +33,8 @@ app.include_router(device_api.router)
 app.include_router(public_api.router)
 app.include_router(phone.router)
 app.mount("/mcp", BearerAuth(mcp_app))
+# public replay of a demo job for viewers without a device
+app.mount("/demo", StaticFiles(directory=Path(__file__).parent / "static" / "demo", html=True), name="demo")
 
 
 @app.get("/health")

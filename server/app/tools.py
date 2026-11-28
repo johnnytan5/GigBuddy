@@ -127,7 +127,8 @@ def request_approval(item: str, price_rm: float) -> str:
 @spoken
 def create_agreement(items: list[Item], notes: str = "") -> str:
     """Create the service agreement from the job's line items and show it on screen for the customer to sign.
-    Give catalog items (services like SVC-DIAG diagnosis and SVC-BOARD repair labour, and any quoted parts) by sku;
+    Bill only what the technician names: usually SVC-DIAG (diagnosis) plus the parts used, by sku;
+    SVC-BOARD (repair labour) only if they ask for labour.
     the server fills the price. Use desc + price_rm only for something not in the catalog.
     Extra work the customer approved on screen is added automatically."""
     from .report import _approvals
