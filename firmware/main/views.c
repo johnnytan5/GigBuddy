@@ -16,7 +16,7 @@
 
 #define TAG "VIEWS"
 #define W 480
-#define CONTENT_W 340 /* safe width inside the round panel */
+#define CONTENT_W 440 /* 480x480 rounded-square panel (BSP_LCD_H_RES), 20 px side margins */
 #define SIG_W 300
 #define SIG_H 120
 #define PEEK_MS 30000
