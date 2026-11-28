@@ -5,7 +5,7 @@ ENV = {
     "DEVICE_KEY": "test-key",
     "MCP_TOKEN": "test-mcp",
     "PUBLIC_BASE_URL": "https://gb.example",
-    "AGORA_APP_ID": "appid",
+    "AGORA_APP_ID": "970ca35de60c44645bbae8a215061b33",
     "AGORA_APP_CERT": "0123456789abcdef0123456789abcdef",
     "AGORA_CUSTOMER_ID": "cid",
     "AGORA_CUSTOMER_SECRET": "csecret",
@@ -23,6 +23,8 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     from app import config, db, screen
     screen.reset()
+    from app import convoai
+    convoai.ACTIVE.clear()
     config.get_settings.cache_clear()
     db.reset()
     yield config.get_settings()

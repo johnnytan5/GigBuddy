@@ -24,6 +24,7 @@ DEFAULTS = {
     "db_path": "./gigbuddy.db",
     "data_dir": ".",
     "port": "8100",
+    "enable_string_uid": "false",
 }
 
 
@@ -48,6 +49,7 @@ class Settings:
     db_path: str
     data_dir: str
     port: str
+    enable_string_uid: str
 
 
 @lru_cache

@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import agreement, jobs, screen
+from . import agreement, convoai, jobs, screen
+from .db import get_db
 from .config import get_settings
 
 
@@ -56,3 +57,32 @@ def post_sign(device_id: str, agreement_id: str, body: Signature):
         raise HTTPException(status_code=400, detail=str(e))
     except agreement.AlreadySigned as e:
         return JSONResponse(status_code=409, content={"url": e.url})
+
+
+def _save_transcript(device_id: str, contents: list[dict]) -> None:
+    try:
+        job = jobs.open_job(device_id)
+    except jobs.NoOpenJob:
+        return
+    if job["consent"] != 1:
+        return
+    get_db().executemany(
+        "INSERT INTO transcripts(job_id, role, content) VALUES(?,?,?)",
+        [(job["id"], str(c.get("role", "")), str(c.get("content", ""))) for c in contents if c.get("content")],
+    )
+
+
+@router.post("/session/start")
+async def session_start(device_id: str):
+    s = get_settings()
+    await convoai.end_session(s, device_id)
+    try:
+        return await convoai.join(s, device_id)
+    except convoai.ConvoAIError as e:
+        raise HTTPException(status_code=502, detail=e.detail)
+
+
+@router.post("/session/stop", status_code=204)
+async def session_stop(device_id: str):
+    await convoai.end_session(get_settings(), device_id, lambda c: _save_transcript(device_id, c))
+    return Response(status_code=204)
