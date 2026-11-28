@@ -75,12 +75,12 @@ def test_restart_keeps_job(client, dev_headers):
     leave = respx.post(f"{BASE}/agents/A1/leave").mock(return_value=httpx.Response(200, json={}))
     client.post(f"/device/{D}/session/start", headers=dev_headers)
     jobs.start_job(D, "Encik Ali", 2)
-    jobs.add_finding(D, "coil dirty")
+    jobs.add_finding(D, "status LED not lighting")
     assert client.post(f"/device/{D}/session/start", headers=dev_headers).status_code == 200
     assert leave.called  # previous agent left before the new join
     assert client.post(f"/device/{D}/session/stop", headers=dev_headers).status_code == 204
     assert client.post(f"/device/{D}/session/start", headers=dev_headers).status_code == 200
-    assert any("coil dirty" in l for l in jobs.job_log(D))
+    assert any("status LED not lighting" in l for l in jobs.job_log(D))
     assert get_db().execute("SELECT COUNT(*) c FROM jobs WHERE status='open'").fetchone()["c"] == 1
 
 

@@ -19,20 +19,20 @@ def test_catalog_loaded():
 
 
 def test_list_by_category():
-    rows = parts.list_parts("capacitor")
-    assert rows and all(r["category"] == "capacitor" for r in rows)
+    rows = parts.list_parts("led")
+    assert rows and all(r["category"] == "led" for r in rows)
 
 
 def test_get_part_by_sku_and_name():
-    p = parts.get_part("CAP-35-5")
-    assert p and p["sku"] == "CAP-35-5"
-    assert parts.get_part("dual run capacitor")["category"] == "capacitor"
+    p = parts.get_part("SRV-SG90")
+    assert p and p["sku"] == "SRV-SG90"
+    assert parts.get_part("inlet solenoid valve")["category"] == "valve"
     assert parts.get_part("zzz unicorn") is None
 
 
 def test_search_text_ranks_and_malay_synonym():
-    hits = parts.search("kapasitor 35uF")
-    assert hits and hits[0]["category"] == "capacitor"
+    hits = parts.search("perintang 220")
+    assert hits and hits[0]["sku"] == "RES-220"
     assert parts.search("ro membrane")[0]["sku"].startswith("WP-RO")
 
 
@@ -43,8 +43,8 @@ def test_search_is_injection_safe():
 
 def test_quote_part_uses_db_price():
     jobs.start_job(D, "Encik Ali")
-    ref, total = parts.quote_part(D, "CAP-35-5", 2)
-    p = parts.get_part("CAP-35-5")
+    ref, total = parts.quote_part(D, "SRV-SG90", 2)
+    p = parts.get_part("SRV-SG90")
     assert total == round(p["price_rm"] * 2, 2)
     view = screen.get(D)
     assert view["view"] == "approval" and view["data"]["price_rm"] == total and p["name"] in view["data"]["item"]
@@ -55,7 +55,7 @@ def test_quote_unknown_sku():
     with pytest.raises(ValueError):
         parts.quote_part(D, "NOPE-1", 1)
     with pytest.raises(ValueError):
-        parts.quote_part(D, "CAP-35-5", 0)
+        parts.quote_part(D, "SRV-SG90", 0)
 
 
 @respx.mock
@@ -64,10 +64,10 @@ async def test_find_part_from_photo():
     ref = photos.request_photo(D, "old_part", "")
     photos.save_upload(D, JPEG, ref)
     route = respx.post(LLM).mock(return_value=httpx.Response(200, json={
-        "choices": [{"message": {"content": "dual run capacitor 35+5 uF 450V"}}]}))
+        "choices": [{"message": {"content": "SG90 micro servo 9g blue"}}]}))
     result = await parts.find_part(D, "", "latest")
-    assert result["seen"] == "dual run capacitor 35+5 uF 450V"
-    assert result["hits"][0]["sku"] == "CAP-35-5"
+    assert result["seen"] == "SG90 micro servo 9g blue"
+    assert result["hits"][0]["sku"] == "SRV-SG90"
     body = json.loads(route.calls[0].request.content)
     assert body["model"] == "openai/gpt-4o-mini"
     assert body["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
@@ -84,20 +84,20 @@ async def test_find_part_vision_down_falls_back_to_text():
     jobs.start_job(D, "A")
     photos.save_upload(D, JPEG, photos.request_photo(D, "old_part", ""))
     respx.post(LLM).mock(return_value=httpx.Response(500, text="boom"))
-    result = await parts.find_part(D, "fan motor", "latest")
-    assert result["seen"] == "" and result["hits"][0]["category"] == "fan_motor"
+    result = await parts.find_part(D, "heater element", "latest")
+    assert result["seen"] == "" and result["hits"][0]["category"] == "heater"
 
 
 async def test_part_tools():
     async with Client(tools.mcp) as c:
         await c.call_tool("start_job", {"customer_name": "A"})
-        out = (await c.call_tool("list_parts", {"category": "capacitor"})).content[0].text
-        assert "CAP-35-5" in out and "RM" in out
-        out = (await c.call_tool("get_part_price", {"part": "CAP-35-5"})).content[0].text
+        out = (await c.call_tool("list_parts", {"category": "servo"})).content[0].text
+        assert "SRV-SG90" in out and "RM" in out
+        out = (await c.call_tool("get_part_price", {"part": "SRV-SG90"})).content[0].text
         assert "RM" in out
-        out = (await c.call_tool("find_part", {"description": "indoor fan motor"})).content[0].text
-        assert "FAN-" in out
-        out = (await c.call_tool("quote_part", {"sku": "CAP-35-5", "qty": 1})).content[0].text
+        out = (await c.call_tool("find_part", {"description": "no hot water heater"})).content[0].text
+        assert "CW-HTR-500" in out
+        out = (await c.call_tool("quote_part", {"sku": "SRV-SG90", "qty": 1})).content[0].text
         assert "ap_" in out and "RM" in out
         out = (await c.call_tool("get_part_price", {"part": "unicorn horn"})).content[0].text
         assert "No part" in out
@@ -114,7 +114,7 @@ async def test_vision_uses_own_endpoint_and_effort(monkeypatch):
     jobs.start_job(D, "A")
     photos.save_upload(D, JPEG, photos.request_photo(D, "old_part", ""))
     route = respx.post("https://api.meta.ai/v1/chat/completions").mock(return_value=httpx.Response(200, json={
-        "choices": [{"message": {"content": "dual run capacitor 35+5 uF"}}]}))
+        "choices": [{"message": {"content": "red LED 5mm"}}]}))
     await parts.find_part(D, "", "latest")
     req = route.calls[0].request
     sent = json.loads(req.content)

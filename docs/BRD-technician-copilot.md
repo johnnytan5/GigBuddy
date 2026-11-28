@@ -69,12 +69,12 @@ Fall detection only works if the device is worn (clip or headband). A dropped de
 
 Build the four Must features end to end first; add fall detection, then the SOP photo check, only if time remains. Judges never run the code, so the 2-minute video is the product: record it by 15:00.
 
-Demo script (one aircond service job):
+Demo script (one Coway water dispenser circuit repair, played on a breadboard rig: LED, resistor, servo as the dispense valve):
 
-1. Technician presses the AI button: "Service for Encik Ali, 2 units." The device asks for recording consent and the customer agrees.
-2. "What's the next step?" The device reads SOP step 3 aloud and shows it on screen.
-3. Technician: "Coil kotor, pipe joint bocor." The agent asks one clarifying question and logs 2 findings.
-4. Extra work: "Need 1 more can of gas." The agent flags it as outside the agreed quote and turns the screen to the customer, who taps Approve.
+1. Technician presses the AI button: "Coway dispenser repair for Encik Ali, 1 unit." The device asks for recording consent and the customer agrees.
+2. "What's the next step?" The device reads SOP step 5 (test the status LED circuit) aloud and shows it on screen.
+3. Technician: "LED tak menyala, resistor hilang. Servo valve stuck." The agent asks one clarifying question and logs 2 findings.
+4. Extra work: "Need a new valve servo." The agent quotes SG90 servo RM6.50 from the catalog as outside the agreed quote and turns the screen to the customer, who taps Approve.
 5. "Recall what I did." The agent summarises the job in 3 lines.
 6. End of job: the screen shows the digital agreement; the customer signs by touch; the PDF arrives on WhatsApp.
 7. Fall demo (if built): drop the worn device onto a cushion; it asks "Are you OK?"; no reply triggers an alert on the supervisor's phone.
@@ -110,7 +110,7 @@ Open questions:
 
 - [ ] Can a Bot Station agent use MCP tools or a custom LLM? (ask Agora staff)
 - [ ] Does our kit include the camera module?
-- [ ] Which SOP do we demo (aircond chemical wash or water purifier service)?
+- [x] Which SOP do we demo? Coway water dispenser circuit repair (breadboard rig).
 - [ ] Interview one or two technicians on paperwork time and disputes per month.
 
 ## Sources

@@ -27,7 +27,7 @@ def test_unknown_token_is_404(client):
 def test_page_and_state(client, job):
     assert "GigBuddy job" in client.get(f"/m/{job}").text
     jobs.next_step(D)
-    jobs.add_finding(D, "coil very dirty")
+    jobs.add_finding(D, "status LED not lighting")
     s = client.get(f"/m/{job}/state").json()
     assert s["job"]["customer"] == "Encik Ali" and s["job"]["consent"] == "given"
     assert s["sop"]["current"] == 1 and s["screen"]["view"] == "step"
@@ -48,7 +48,7 @@ def test_live_captions_need_consent(client, respx_mock):
 
 
 def test_phone_photo_fills_pending_request(client, job):
-    ref = photos.request_photo(D, "old_part", "capacitor")
+    ref = photos.request_photo(D, "old_part", "servo")
     r = client.post(f"/m/{job}/photo?kind=old_part", content=JPEG, headers={"Content-Type": "image/jpeg"})
     assert r.status_code == 200
     row = get_db().execute("SELECT * FROM photos WHERE ref=?", (ref,)).fetchone()
@@ -67,14 +67,14 @@ def test_phone_photo_other_kind_keeps_screen(client, job):
 
 
 def test_parts_search(client, job):
-    hits = client.get(f"/m/{job}/parts", params={"q": "capacitor 35"}).json()
+    hits = client.get(f"/m/{job}/parts", params={"q": "red led"}).json()
     assert hits and all("price_rm" in h for h in hits)
     assert len(client.get(f"/m/{job}/parts").json()) > 0
 
 
 def test_sign_on_phone(client, job):
     assert client.post(f"/m/{job}/sign", json={"strokes": [[[1, 1], [9, 9]]]}).status_code == 409  # nothing to sign
-    agreement.create_agreement(D, [{"desc": "Chemical wash", "price_rm": 150}])
+    agreement.create_agreement(D, [{"desc": "Diagnosis", "price_rm": 150}])
     assert client.post(f"/m/{job}/sign", json={"strokes": []}).status_code == 400
     r = client.post(f"/m/{job}/sign", json={"strokes": [[[10, 10], [200, 90], [400, 150]]]})
     assert r.status_code == 200 and r.json()["url"].endswith(".pdf")

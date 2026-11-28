@@ -59,7 +59,7 @@ async def test_vision_falls_back(monkeypatch):
     photos.save_upload(D, JPEG, photos.request_photo(D, "old_part", ""))
     respx.post(META).mock(return_value=httpx.Response(402, text="no credits"))
     fb = respx.post(OR).mock(return_value=httpx.Response(200, json={
-        "choices": [{"message": {"content": "dual run capacitor 35+5 uF"}}]}))
+        "choices": [{"message": {"content": "SG90 micro servo"}}]}))
     result = await parts.find_part(D, "", "latest")
-    assert result["hits"][0]["sku"] == "CAP-35-5"
+    assert result["hits"][0]["sku"] == "SRV-SG90"
     assert fb.calls[0].request.headers["authorization"] == "Bearer or"

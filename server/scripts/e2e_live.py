@@ -80,8 +80,8 @@ async def main(agora: bool, vision: bool) -> int:
         step = await tool("get_next_step")
         v = await screen()
         check("Step 1" in step and v and v["view"] == "step", "get_next_step shows step card")
-        check("Logged" in await tool("add_finding", {"text": "louver servo not swinging"}), "add_finding")
-        check("louver servo" in await tool("get_job_log"), "get_job_log recalls finding")
+        check("Logged" in await tool("add_finding", {"text": "dispense valve servo stalls"}), "add_finding")
+        check("valve servo" in await tool("get_job_log"), "get_job_log recalls finding")
 
         # 3. parts: demo rig catalog
         check("SRV-SG90" in await tool("list_parts", {"category": "servo"}), "list_parts servo")

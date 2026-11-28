@@ -1,0 +1,46 @@
+{
+ "id": "coway_dispenser_repair",
+ "title": "Coway water dispenser circuit repair",
+ "steps": [
+  {
+   "title": "Isolate power",
+   "detail": "Switch off and unplug the dispenser. Wait one minute for the board to discharge before touching it.",
+   "checkpoint": null
+  },
+  {
+   "title": "Confirm the fault",
+   "detail": "Ask the customer what happened and note the symptom: no status light, no hot water, or no dispense.",
+   "checkpoint": null
+  },
+  {
+   "title": "Open the service panel",
+   "detail": "Remove the rear panel screws and set them aside. Keep water and the drip tray away from the board.",
+   "checkpoint": "Rear panel removed and the control board is visible"
+  },
+  {
+   "title": "Inspect the control board",
+   "detail": "Look for burnt parts, loose jumper connectors and water marks. Photograph anything damaged.",
+   "checkpoint": "Control board visible and dry"
+  },
+  {
+   "title": "Test the status LED circuit",
+   "detail": "Check the status LED and its 220 ohm current-limiting resistor. Replace a dead LED or a missing resistor.",
+   "checkpoint": null
+  },
+  {
+   "title": "Test the dispense valve actuator",
+   "detail": "Run the valve servo through open and close. Replace it if it stalls, buzzes or stops short.",
+   "checkpoint": null
+  },
+  {
+   "title": "Replace faulty parts",
+   "detail": "Fit the new parts, reseat the jumper wires and check LED polarity: long leg to the resistor side.",
+   "checkpoint": "New parts fitted and connectors seated"
+  },
+  {
+   "title": "Power-on and dispense test",
+   "detail": "Close the panel and plug in. Confirm the status LED is green and dispense one cup of hot and one of cold water.",
+   "checkpoint": "Status LED lit and water dispensing"
+  }
+ ]
+}

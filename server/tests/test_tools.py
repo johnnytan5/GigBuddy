@@ -28,12 +28,12 @@ async def test_full_job_via_tools():
         assert "Encik Ali" in await call(c, "start_job", {"customer_name": "Encik Ali", "units": 2})
         await call(c, "record_consent", {"granted": True})
         assert "Step 1" in await call(c, "get_next_step")
-        await call(c, "add_finding", {"text": "coil dirty"})
-        assert "ap_" in await call(c, "request_approval", {"item": "Gas top-up", "price_rm": 120})
+        await call(c, "add_finding", {"text": "status LED not lighting"})
+        assert "ap_" in await call(c, "request_approval", {"item": "Board repair labour", "price_rm": 120})
         log = await call(c, "get_job_log")
-        assert "finding: coil dirty" in log and "consent" in log
-        out = await call(c, "create_agreement", {"items": [{"desc": "Chemical wash", "price_rm": 150},
-                                                           {"desc": "Gas top-up", "price_rm": 120}]})
+        assert "finding: status LED not lighting" in log and "consent" in log
+        out = await call(c, "create_agreement", {"items": [{"desc": "Diagnosis", "price_rm": 150},
+                                                           {"desc": "Board repair labour", "price_rm": 120}]})
         assert "ag_" in out and "RM270.00" in out
     assert screen.get(D)["view"] == "agreement"
 

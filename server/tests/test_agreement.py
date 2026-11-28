@@ -4,7 +4,7 @@ from app import agreement, jobs, screen
 from app.db import get_db
 
 D = "mosaico-01"
-ITEMS = [{"desc": "Chemical wash", "price_rm": 150}, {"desc": "Gas top-up", "price_rm": 120.5}]
+ITEMS = [{"desc": "Diagnosis", "price_rm": 150}, {"desc": "Board repair labour", "price_rm": 120.5}]
 SIG = {"strokes": [[[100, 100], [200, 150], [300, 120]]]}
 
 
@@ -19,7 +19,7 @@ def test_total_computed_server_side():
     assert ag["total_rm"] == 270.5 and ag["id"].startswith("ag_")
     view = screen.get(D)
     assert view["view"] == "agreement"
-    assert view["data"]["lines"] == ["Chemical wash RM150.00", "Gas top-up RM120.50"]
+    assert view["data"]["lines"] == ["Diagnosis RM150.00", "Board repair labour RM120.50"]
     assert view["data"]["total_rm"] == 270.5
 
 

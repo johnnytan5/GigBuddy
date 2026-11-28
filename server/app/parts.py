@@ -14,7 +14,7 @@ from .db import get_db
 CATALOG = Path(__file__).parent / "parts" / "catalog.json"
 FIELDS = ("sku", "name", "category", "brand", "fits", "keywords", "price_rm", "stock", "image")
 DESCRIBE_PROMPT = (
-    "You see a part removed from an air conditioner or water purifier, or an electronics part on a breadboard (LED, resistor, servo, jumper wire). Reply with ONE line of search keywords: "
+    "You see a part from a Coway water dispenser: a control-board component on a breadboard (LED, resistor, servo, jumper wire) or a dispenser part (filter, valve, sensor, heater). Reply with ONE line of search keywords: "
     "part type, brand, and any rating or model text printed on it (e.g. 'dual run capacitor 35+5 uF 450V'). No sentences."
 )
 

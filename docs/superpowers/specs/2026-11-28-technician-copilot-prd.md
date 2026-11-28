@@ -6,7 +6,7 @@ GigBuddy is an ESP-Mosaico clipped to a technician's shirt. The technician talks
 
 ## Goals
 
-Ship a working end-to-end demo of one aircond service job, recorded on video by 15:00:
+Ship a working end-to-end demo of one Coway water dispenser circuit repair (breadboard rig: LED, resistor, servo as the dispense valve), recorded on video by 15:00:
 
 1. Voice job flow: start job, consent, SOP steps, findings, recall, extra-work approval.
 2. Digital agreement built from the conversation, signed on the touch screen, delivered as a PDF via QR code.

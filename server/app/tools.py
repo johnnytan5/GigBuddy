@@ -14,7 +14,7 @@ mcp = FastMCP("gigbuddy")
 
 
 class Item(BaseModel):
-    desc: str = Field(description="What was done or supplied, e.g. 'Chemical wash 1.5HP'")
+    desc: str = Field(description="What was done or supplied, e.g. 'Dispenser control board repair labour'")
     price_rm: float = Field(description="Price in Malaysian ringgit")
 
 
@@ -122,8 +122,8 @@ def _fmt(p: dict) -> str:
 
 @mcp.tool
 def list_parts(category: str = "") -> str:
-    """List catalog parts, optionally one category: capacitor, fan_motor, blower, sensor, pcb, refrigerant,
-    drain_pump, remote, filter, ro_membrane, uv_lamp."""
+    """List catalog parts, optionally one category: led, resistor, servo, wire, breadboard, sensor, valve, heater,
+    power, filter, ro_membrane, uv_lamp, service."""
     rows = parts.list_parts(category)
     return "\n".join(_fmt(p) for p in rows) if rows else f"No parts in category '{category}'."
 

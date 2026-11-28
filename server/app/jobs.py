@@ -25,7 +25,7 @@ def now() -> datetime:
 
 @lru_cache
 def sop() -> dict:
-    return json.loads((Path(__file__).parent / "sops" / "aircond_service.json").read_text())
+    return json.loads((Path(__file__).parent / "sops" / "coway_dispenser_repair.json").read_text())
 
 
 def start_job(device_id: str, customer_name: str, units: int = 1, address: str = "", quote_rm: float = 0) -> int:

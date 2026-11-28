@@ -33,7 +33,7 @@ def test_start_closes_previous():
 
 def test_approval_first_tap_wins():
     jobs.start_job(D, "Encik Ali")
-    ref = jobs.request_approval(D, "Gas top-up 1 can", 120)
+    ref = jobs.request_approval(D, "Board repair labour 1 can", 120)
     assert ref.startswith("ap_")
     assert screen.get(D)["view"] == "approval"
     assert jobs.resolve_approval(D, ref, True) is True
@@ -50,8 +50,8 @@ def test_resolve_unknown_ref():
 
 def test_log_format():
     jobs.start_job(D, "Encik Ali")
-    jobs.add_finding(D, "coil dirty")
-    assert any(re.match(r"^\d\d:\d\d finding: coil dirty$", l) for l in jobs.job_log(D))
+    jobs.add_finding(D, "status LED not lighting")
+    assert any(re.match(r"^\d\d:\d\d finding: status LED not lighting$", l) for l in jobs.job_log(D))
 
 
 def test_consent_recorded():
