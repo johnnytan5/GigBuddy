@@ -138,7 +138,10 @@ def render(job) -> bytes:
     db = get_db()
     events = jobs.events(job["id"])
     sop = jobs.sop()
-    steps_done = {int(e["text"].split(":")[0].split()[1]): e for e in events if e["kind"] == "step"}
+    steps_done = {}
+    for e in events:
+        if e["kind"] == "step":
+            steps_done.setdefault(int(e["text"].split(":")[0].split()[1]), e)
     findings = [e for e in events if e["kind"] == "finding"]
     approvals = _approvals(events)
     consent = next((e for e in events if e["kind"] == "consent"), None)

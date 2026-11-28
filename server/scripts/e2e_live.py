@@ -77,7 +77,7 @@ async def main(agora: bool, vision: bool) -> int:
         # 2. job flow
         check("started" in await tool("start_job", {"customer_name": "E2E Test", "units": 1}), "start_job")
         check("yes" in await tool("record_consent", {"granted": True}), "record_consent")
-        step = await tool("get_next_step")
+        step = await tool("get_next_step", {"step_number": 1})
         v = await screen()
         check("Step 1" in step and v and v["view"] == "step", "get_next_step shows step card")
         check("Logged" in await tool("add_finding", {"text": "dispense valve servo stalls"}), "add_finding")

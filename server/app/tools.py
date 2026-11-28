@@ -14,8 +14,22 @@ mcp = FastMCP("gigbuddy")
 
 
 class Item(BaseModel):
-    desc: str = Field(description="What was done or supplied, e.g. 'Dispenser control board repair labour'")
-    price_rm: float = Field(description="Price in Malaysian ringgit")
+    sku: str = Field(default="", description="Catalog SKU for parts and services (e.g. SVC-DIAG, SVC-BOARD, RES-220). "
+                     "With a SKU the server fills the name and the catalog price; prefer this for every catalog item.")
+    qty: int = Field(default=1, ge=1, le=99, description="Quantity, for SKU items")
+    desc: str = Field(default="", description="Only for items not in the catalog: what was done or supplied")
+    price_rm: float | None = Field(default=None, description="Only for items not in the catalog: price in RM")
+
+
+def _priced(item: Item) -> dict:
+    """Catalog items get the catalog name and price; the LLM's own price is ignored for them."""
+    if not item.sku:
+        return {"desc": item.desc, "price_rm": item.price_rm}
+    part = parts.get_part(item.sku)
+    if part is None or part["sku"].upper() != item.sku.strip().upper():
+        raise ValueError(f"unknown SKU {item.sku}; use find_part or get_part_price first")
+    name = part["name"] + (f" x{item.qty}" if item.qty > 1 else "")
+    return {"desc": name, "price_rm": round(part["price_rm"] * item.qty, 2)}
 
 
 def device() -> str:
@@ -51,21 +65,41 @@ def record_consent(granted: bool) -> str:
     return f"Consent recorded: {'yes' if granted else 'no, nothing will be stored'}."
 
 
-@mcp.tool
+@mcp.tool(description=(
+    "Only when the technician asks what to do next: show one SOP step on the screen and return it. Never call "
+    "this on your own initiative. step_number: the first step NOT yet done, judged from the conversation and job "
+    "log (work done freely counts). SOP steps: " +
+    "; ".join(f"{i + 1} {s['title']}" for i, s in enumerate(jobs.sop()["steps"])) + "."))
 @spoken
-def get_next_step() -> str:
-    """Advance to the next SOP step, show it on the screen, and return it to read aloud."""
-    step = jobs.next_step(device())
+def get_next_step(step_number: int) -> str:
+    step = jobs.next_step(device(), step_number)
     if step is None:
-        return "All steps are done. Read back the items and call create_agreement."
+        return "All SOP steps are done."
     return f"Step {step['n']} of {step['total']}: {step['title']}. {step['detail']}"
 
 
 @mcp.tool
 @spoken
-def add_finding(text: str) -> str:
-    """Log a problem, reading or observation the technician reports."""
-    jobs.add_finding(device(), text)
+def check_progress() -> str:
+    """When the technician asks if they forgot or missed anything, or what is left: the SOP checklist and what
+    the job log shows so far. Compare them and mention at most the two most important steps not yet covered, in one sentence. Does not move
+    the SOP pointer or change the screen."""
+    job = jobs.open_job(device())
+    steps = jobs.sop()["steps"]
+    lines = [f"{i + 1}. {s['title']}: {s['detail']}" + (" [walked through]" if i < job["step_index"] else "")
+             for i, s in enumerate(steps)]
+    log = jobs.job_log(device())
+    return ("SOP checklist:\n" + "\n".join(lines) + "\n\nJob log so far:\n" + ("\n".join(log) or "nothing logged") +
+            "\n\nA step counts as covered if it was walked through or the log or conversation shows it was done.")
+
+
+@mcp.tool(description=(
+    "Log a problem, reading, fix or observation the technician reports. step_number: if this shows an SOP step "
+    "was done, its number, so the report counts it; else 0. SOP steps: " +
+    "; ".join(f"{i + 1} {s['title']}" for i, s in enumerate(jobs.sop()["steps"])) + "."))
+@spoken
+def add_finding(text: str, step_number: int = 0) -> str:
+    jobs.add_finding(device(), text, step_number)
     return f"Logged: {text}."
 
 
@@ -91,9 +125,18 @@ def request_approval(item: str, price_rm: float) -> str:
 @mcp.tool
 @spoken
 def create_agreement(items: list[Item], notes: str = "") -> str:
-    """Create the service agreement from the job's line items and show it on screen for the customer to sign."""
-    result = agreement.create_agreement(device(), [i.model_dump() for i in items], notes)
-    return (f"Agreement {result['id']} is on screen, total RM{result['total_rm']:.2f}. "
+    """Create the service agreement from the job's line items and show it on screen for the customer to sign.
+    Give catalog items (services like SVC-DIAG diagnosis and SVC-BOARD repair labour, and any quoted parts) by sku;
+    the server fills the price. Use desc + price_rm only for something not in the catalog.
+    Extra work the customer approved on screen is added automatically."""
+    from .report import _approvals
+    lines = [_priced(i) for i in items]
+    listed = {l["desc"].lower() for l in lines}
+    added = [{"desc": a["item"], "price_rm": a["price"]} for a in _approvals(jobs.events(jobs.open_job(device())["id"]))
+             if a["status"] == "Approved" and a["item"].lower() not in listed]
+    result = agreement.create_agreement(device(), lines + added, notes)
+    lines_said = "; ".join(f"{l['desc']} RM{l['price_rm']:.2f}" for l in lines + added)
+    return (f"Agreement {result['id']} is on screen: {lines_said}. Total RM{result['total_rm']:.2f}. "
             "Ask the customer to check it and sign on the screen.")
 
 

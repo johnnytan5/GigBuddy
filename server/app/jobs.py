@@ -64,10 +64,11 @@ def record_consent(device_id: str, granted: bool) -> None:
     add_event(job["id"], "consent", "recording consent given" if granted else "recording consent refused")
 
 
-def next_step(device_id: str) -> dict | None:
+def next_step(device_id: str, step_number: int = 0) -> dict | None:
+    """Show the next SOP step in order, or jump to step_number (1-based) when earlier steps were done freely."""
     job = open_job(device_id)
     steps = sop()["steps"]
-    index = job["step_index"]
+    index = step_number - 1 if 1 <= step_number <= len(steps) else job["step_index"]
     if index >= len(steps):
         return None
     step = {"n": index + 1, "total": len(steps), "title": steps[index]["title"], "detail": steps[index]["detail"]}
@@ -84,8 +85,14 @@ def current_checkpoint(device_id: str) -> str | None:
     return steps[index]["checkpoint"] if 0 <= index < len(steps) else None
 
 
-def add_finding(device_id: str, text: str) -> None:
-    add_event(open_job(device_id)["id"], "finding", text.strip())
+def add_finding(device_id: str, text: str, step_number: int = 0) -> None:
+    """Log a finding; step_number marks that SOP step as covered (free-form work) without changing the screen."""
+    job = open_job(device_id)
+    add_event(job["id"], "finding", text.strip())
+    steps = sop()["steps"]
+    done = {e["text"].split(":")[0] for e in events(job["id"]) if e["kind"] == "step"}
+    if 1 <= step_number <= len(steps) and f"step {step_number}" not in done:
+        add_event(job["id"], "step", f"step {step_number}: {steps[step_number - 1]['title']}")
 
 
 def events(job_id: int) -> list[sqlite3.Row]:

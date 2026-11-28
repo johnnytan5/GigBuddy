@@ -58,3 +58,20 @@ def test_consent_recorded():
     jid = jobs.start_job(D, "Encik Ali")
     jobs.record_consent(D, True)
     assert get_db().execute("SELECT consent FROM jobs WHERE id=?", (jid,)).fetchone()["consent"] == 1
+
+
+def test_next_step_can_jump_past_freely_done_steps():
+    jobs.start_job(D, "A")
+    step = jobs.next_step(D, 6)
+    assert step["n"] == 6 and screen.get(D)["data"]["n"] == 6
+    assert jobs.next_step(D)["n"] == 7  # continues in order from there
+    assert jobs.next_step(D, 99)["n"] == 8  # out of range = next in order
+
+
+def test_finding_can_mark_sop_step_covered_once():
+    jobs.start_job(D, "A")
+    before = screen.get(D)
+    jobs.add_finding(D, "LED polarity fixed", 5)
+    jobs.add_finding(D, "LED on now", 5)
+    steps = [e["text"] for e in jobs.events(get_db().execute("SELECT id FROM jobs").fetchone()[0]) if e["kind"] == "step"]
+    assert steps == ["step 5: Test the status LED circuit"] and screen.get(D) == before
