@@ -61,7 +61,44 @@ def auth_header(s: Settings, channel: str) -> str:
     return f"agora token={token}"
 
 
-def build_join_body(s: Settings, device_id: str, channel: str, token: str) -> dict:
+PROBE_TTL_S = 300
+_probe_cache: dict[str, tuple[bool, float]] = {}
+
+
+def primary_llm(s: Settings) -> dict:
+    return {"url": s.llm_url, "api_key": s.llm_api_key, "model": s.llm_model, "reasoning_effort": s.llm_reasoning_effort}
+
+
+async def _healthy(llm: dict) -> bool:
+    """Tiny chat call; catches exhausted credits, bad keys and outages before Agora is told to use this LLM."""
+    cached = _probe_cache.get(llm["url"] + llm["model"])
+    if cached and time.time() - cached[1] < PROBE_TTL_S:
+        return cached[0]
+    body = {"model": llm["model"], "max_tokens": 64, "messages": [{"role": "user", "content": "ping"}],
+            **({"reasoning_effort": llm["reasoning_effort"]} if llm["reasoning_effort"] else {})}
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.post(llm["url"], json=body, headers={"Authorization": f"Bearer {llm['api_key']}"})
+        ok = r.status_code < 300
+        if not ok:
+            log.warning("LLM probe %s failed: HTTP %s %s", llm["url"], r.status_code, r.text[:200])
+    except httpx.HTTPError as e:
+        log.warning("LLM probe %s failed: %s", llm["url"], e)
+        ok = False
+    _probe_cache[llm["url"] + llm["model"]] = (ok, time.time())
+    return ok
+
+
+async def pick_llm(s: Settings) -> dict:
+    primary = primary_llm(s)
+    if s.llm_fallback is None or await _healthy(primary):
+        return primary
+    log.warning("using fallback LLM %s", s.llm_fallback["url"])
+    return s.llm_fallback
+
+
+def build_join_body(s: Settings, device_id: str, channel: str, token: str, llm: dict | None = None) -> dict:
+    llm = llm or primary_llm(s)
     return {
         "name": channel,
         "properties": {
@@ -76,10 +113,10 @@ def build_join_body(s: Settings, device_id: str, channel: str, token: str) -> di
             "asr": {"vendor": "ares", "language": s.asr_language},
             "tts": {"vendor": s.tts_vendor, "params": json.loads(s.tts_params or "{}")},
             "llm": {
-                "url": s.llm_url,
-                "api_key": s.llm_api_key,
-                "params": {"model": s.llm_model,
-                           **({"reasoning_effort": s.llm_reasoning_effort} if s.llm_reasoning_effort else {})},
+                "url": llm["url"],
+                "api_key": llm["api_key"],
+                "params": {"model": llm["model"],
+                           **({"reasoning_effort": llm["reasoning_effort"]} if llm["reasoning_effort"] else {})},
                 "system_messages": [{"role": "system", "content": SYSTEM_PROMPT}],
                 "greeting_message": GREETING,
                 "max_history": 32,
@@ -108,7 +145,8 @@ async def _call(s: Settings, method: str, path: str, channel: str, body: dict | 
 async def join(s: Settings, device_id: str) -> dict:
     channel = f"gb_{device_id}_{int(time.time())}"
     token = rtc_token(s, channel, int(AGENT_UID))
-    data = await _call(s, "POST", "/join", channel, build_join_body(s, device_id, channel, token))
+    llm = await pick_llm(s)
+    data = await _call(s, "POST", "/join", channel, build_join_body(s, device_id, channel, token, llm))
     ACTIVE[device_id] = {"agent_id": data["agent_id"], "channel": channel}
     return {"app_id": s.agora_app_id, "channel": channel, "uid": DEVICE_UID,
             "agent_uid": AGENT_UID, "agent_id": data["agent_id"]}

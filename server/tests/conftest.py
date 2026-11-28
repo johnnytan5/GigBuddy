@@ -17,6 +17,13 @@ ENV = {
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch, tmp_path):
+    # never read the developer's real server/.env in tests
+    import os
+    from app import config as _config
+    monkeypatch.setattr(_config, "load_dotenv", lambda *a, **k: None)
+    for k in list(os.environ):
+        if k.startswith(("LLM_", "VISION_", "OPENROUTER_", "META_", "MUSE_")):
+            monkeypatch.delenv(k)
     for k, v in ENV.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
@@ -25,6 +32,7 @@ def settings(monkeypatch, tmp_path):
     screen.reset()
     from app import convoai
     convoai.ACTIVE.clear()
+    convoai._probe_cache.clear()
     from app import fall
     fall._pending.clear()
     config.get_settings.cache_clear()
