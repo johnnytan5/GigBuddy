@@ -107,3 +107,13 @@ async def test_agreement_adds_approved_extra_work_once():
         j.resolve_approval("mosaico-01", ref, True)
         out = await call(c, "create_agreement", {"items": [{"sku": "SVC-DIAG"}, {"sku": "RES-220"}]})
         assert "RM50.10" in out
+
+
+async def test_agreement_does_not_double_part_named_in_own_words():
+    from app import jobs as j
+    async with Client(tools.mcp) as c:
+        await c.call_tool("start_job", {"customer_name": "A"})
+        ref = (await call(c, "quote_part", {"sku": "SRV-SG90"})).split(" as ")[1].split(".")[0]
+        j.resolve_approval("mosaico-01", ref, True)
+        out = await call(c, "create_agreement", {"items": [{"desc": "SG90 servo replaced", "price_rm": 6.5}]})
+        assert out.count("SG90") == 1 and "RM6.50." in out

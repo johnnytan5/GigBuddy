@@ -1,3 +1,4 @@
+import re
 import httpx
 import functools
 
@@ -131,9 +132,15 @@ def create_agreement(items: list[Item], notes: str = "") -> str:
     Extra work the customer approved on screen is added automatically."""
     from .report import _approvals
     lines = [_priced(i) for i in items]
-    listed = {l["desc"].lower() for l in lines}
+    words = lambda s: {w for w in re.findall(r"\w+", s.lower()) if len(w) > 2}
+    listed = [words(l["desc"]) for l in lines]
+
+    def already_listed(item: str) -> bool:  # same part in the model's own words counts as listed
+        w = words(item)
+        return any(w and len(w & l) * 2 >= len(w) for l in listed)
+
     added = [{"desc": a["item"], "price_rm": a["price"]} for a in _approvals(jobs.events(jobs.open_job(device())["id"]))
-             if a["status"] == "Approved" and a["item"].lower() not in listed]
+             if a["status"] == "Approved" and not already_listed(a["item"])]
     result = agreement.create_agreement(device(), lines + added, notes)
     lines_said = "; ".join(f"{l['desc']} RM{l['price_rm']:.2f}" for l in lines + added)
     return (f"Agreement {result['id']} is on screen: {lines_said}. Total RM{result['total_rm']:.2f}. "
