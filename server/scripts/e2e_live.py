@@ -84,13 +84,13 @@ async def main(agora: bool, vision: bool) -> int:
         check("louver servo" in await tool("get_job_log"), "get_job_log recalls finding")
 
         # 3. parts: demo rig catalog
-        check("SRV-SG90" in await tool("list_parts", {"category": "motor"}), "list_parts motor")
+        check("SRV-SG90" in await tool("list_parts", {"category": "servo"}), "list_parts servo")
         price = await tool("get_part_price", {"part": "servo"})
-        check("SRV-SG90" in price and "RM38.00" in price, "get_part_price servo", price)
+        check("SRV-SG90" in price and "RM6.50" in price, "get_part_price servo", price)
         check("LED-5-RED" in await tool("find_part", {"description": "red led"}), "find_part by text")
         q = await tool("quote_part", {"sku": "SRV-SG90", "qty": 1})
         v = await screen()
-        ok = v and v["view"] == "approval" and v["data"]["price_rm"] == 38
+        ok = v and v["view"] == "approval" and v["data"]["price_rm"] == 6.5
         check(ok, "quote_part shows catalog price for approval", q)
         if ok:
             r = await http.post(f"/device/{D}/action", json={"action": "approve", "ref": v["data"]["id"]}, headers=dev)

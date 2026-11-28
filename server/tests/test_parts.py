@@ -134,4 +134,4 @@ def test_catalog_reloads_on_new_process():
     parts.ensure_loaded()
     get_db().execute("UPDATE parts SET price_rm=999 WHERE sku='RES-220'")
     parts._loaded = False  # what a restart does
-    assert parts.get_part("RES-220")["price_rm"] == 0.5
+    assert parts.get_part("RES-220")["price_rm"] == 0.1
