@@ -160,3 +160,29 @@ def test_technician_name_everywhere(client):
     assert client.get(f"/m/{token(job_id)}/state").json()["job"]["technician"] == "Tan Hao Wen"
     from app import convoai
     assert "Tan Hao Wen" in convoai.SYSTEM_PROMPT
+
+
+async def test_after_signing_tools_say_job_finished_not_start_new():
+    _full_job()
+    ag = get_db().execute("SELECT id FROM agreements ORDER BY id DESC LIMIT 1").fetchone()["id"]
+    agreement.sign(D, f"ag_{ag}", [[[10, 10], [200, 90]]])
+    async with Client(tools.mcp) as c:
+        out = (await c.call_tool("add_finding", {"text": "x"})).content[0].text
+    assert "is finished" in out and "Do NOT start a new job" in out and "Encik Ahmad" in out
+
+
+def test_report_skips_empty_job_opened_after_signing():
+    from app import report
+    job_id = _full_job()
+    ag = get_db().execute("SELECT id FROM agreements ORDER BY id DESC LIMIT 1").fetchone()["id"]
+    agreement.sign(D, f"ag_{ag}", [[[10, 10], [200, 90]]])
+    empty = jobs.start_job(D, "Encik Ahmad bin Ismail")  # the duplicate the agent opened by mistake
+    jobs.record_consent(D, True)
+    assert report.latest_job(D)["id"] == job_id != empty
+
+
+def test_simulated_runs_are_labelled():
+    from app import report
+    jobs.start_job("sim-01", "Fake")
+    job = get_db().execute("SELECT * FROM jobs WHERE device_id='sim-01'").fetchone()
+    assert report.summary(job).startswith("🧪 <b>SIMULATED RUN</b>")

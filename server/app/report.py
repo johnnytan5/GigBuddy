@@ -20,13 +20,20 @@ class ReportError(Exception):
     pass
 
 
+WORK = ("finding", "photo", "agreement", "signed", "approval_req", "step")
+
+
 def latest_job(device_id: str):
-    """The open job, else the most recent one (signing closes a job, the report comes after)."""
-    row = get_db().execute("SELECT * FROM jobs WHERE device_id=? ORDER BY status='open' DESC, id DESC LIMIT 1",
-                           (device_id,)).fetchone()
-    if row is None:
+    """The most recent job with real work in it (signing closes a job and the report comes after; an empty job
+    opened by mistake after signing must not win)."""
+    rows = get_db().execute("SELECT * FROM jobs WHERE device_id=? ORDER BY id DESC LIMIT 5", (device_id,)).fetchall()
+    if not rows:
         raise jobs.NoOpenJob(jobs.NO_JOB)
-    return row
+    for row in rows:
+        if get_db().execute(f"SELECT 1 FROM events WHERE job_id=? AND kind IN ({','.join('?' * len(WORK))}) LIMIT 1",
+                            (row["id"], *WORK)).fetchone():
+            return row
+    return rows[0]
 
 
 def report_no(job) -> str:
@@ -271,7 +278,9 @@ def render(job) -> bytes:
     if pdf.get_y() > pdf.page_break_trigger - 30:
         pdf.add_page()
     pdf.ln(6)
-    y = pdf.get_y()
+    y = pdf.get_y() + 8  # room for the signature drawing above the line
+    if signed and ag["strokes_json"]:
+        _signature(pdf, json.loads(ag["strokes_json"]), 107, y - 8, 80, 19)
     for x, title, value in ((16, "Technician", f"{jobs.TECHNICIAN} (GigBuddy {job['device_id']})"),
                             (107, "Customer", f"Signed {datetime.fromisoformat(ag['signed_at']):%d %b %Y %H:%M}" if signed else "Not signed")):
         pdf.set_draw_color(*INK)
@@ -284,6 +293,23 @@ def render(job) -> bytes:
         pdf.cell(80, 4.5, safe(value))
         pdf.set_text_color(*INK)
     return bytes(pdf.output())
+
+
+def _signature(pdf: FPDF, strokes, x: float, y: float, w: float, h: float) -> None:
+    """Fit the strokes' bounding box into (x, y, w, h), keeping the aspect ratio. Works for device or phone pads."""
+    pts = [p for s in strokes for p in s]
+    if len(pts) < 2:
+        return
+    x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
+    sw, sh = max(max(p[0] for p in pts) - x0, 1), max(max(p[1] for p in pts) - y0, 1)
+    k = min(w / sw, h / sh)
+    ox, oy = x + (w - sw * k) / 2, y + (h - sh * k) / 2
+    pdf.set_draw_color(*INK)
+    pdf.set_line_width(0.35)
+    for s in strokes:
+        for (ax, ay), (bx, by) in zip(s, s[1:]):
+            pdf.line(ox + (ax - x0) * k, oy + (ay - y0) * k, ox + (bx - x0) * k, oy + (by - y0) * k)
+    pdf.set_line_width(0.2)
 
 
 def _note(pdf: FPDF, text: str) -> None:
@@ -301,7 +327,8 @@ def summary(job) -> str:
     findings = [x["text"] for x in events if x["kind"] == "finding"]
     approvals = _approvals(events)
     ag = get_db().execute("SELECT * FROM agreements WHERE job_id=? ORDER BY id DESC LIMIT 1", (job["id"],)).fetchone()
-    lines = [f"🧰 <b>GigBuddy service report</b> {e(report_no(job))}",
+    lines = (["🧪 <b>SIMULATED RUN</b> (test device, not a real job)"] if job["device_id"].startswith("sim") else [])
+    lines += [f"🧰 <b>GigBuddy service report</b> {e(report_no(job))}",
              f"<b>{e(job['customer_name'])}</b> · {e(job['address'] or 'no address')} · {job['units']} unit(s)",
              f"Technician: {e(jobs.TECHNICIAN)} · SOP: {steps}/{len(jobs.sop()['steps'])} steps · status {e(job['status'])}"]
     if findings:
@@ -319,7 +346,13 @@ async def send(device_id: str) -> dict:
     s = get_settings()
     if not (s.telegram_bot_token and s.telegram_chat_id):
         raise ReportError("Telegram is not configured on the server")
-    job = latest_job(device_id)
+    return await send_job(latest_job(device_id))
+
+
+async def send_job(job) -> dict:
+    s = get_settings()
+    if not (s.telegram_bot_token and s.telegram_chat_id):
+        raise ReportError("Telegram is not configured on the server")
     pdf = render(job)
     pics = photos.for_job(job["id"])[-10:]  # Telegram albums hold 10
     api = f"https://api.telegram.org/bot{s.telegram_bot_token}"

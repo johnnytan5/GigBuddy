@@ -43,8 +43,8 @@ def spoken(fn):
     def wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
-        except jobs.NoOpenJob:
-            return jobs.NO_JOB
+        except jobs.NoOpenJob as e:
+            return str(e)
         except ValueError as e:
             return f"Invalid: {e}"
     return wrapper
@@ -204,8 +204,8 @@ async def look_at_photo(question: str, new_photo: bool = True) -> str:
         if row is None:
             return "No photo yet. Call look_at_photo with new_photo true."
         answer = await vision.ask(row["path"], LOOK_PROMPT.format(q=question))
-    except jobs.NoOpenJob:
-        return jobs.NO_JOB
+    except jobs.NoOpenJob as e:
+        return str(e)
     except TimeoutError:
         return "The camera did not send a photo. Ask them to tap Snap or check the camera module."
     except vision.VisionError:
@@ -220,8 +220,8 @@ async def find_part(description: str = "", use_latest_photo: bool = False) -> st
     (the vision model reads the part type and printed ratings). Returns up to 5 candidates with prices."""
     try:
         result = await parts.find_part(device(), description, "latest" if use_latest_photo else "")
-    except jobs.NoOpenJob:
-        return jobs.NO_JOB
+    except jobs.NoOpenJob as e:
+        return str(e)
     except ValueError as e:
         return f"Invalid: {e}"
     seen = f"Photo looks like: {result['seen']}.\n" if result["seen"] else ""
@@ -257,8 +257,8 @@ async def send_job_report() -> str:
     from . import report
     try:
         out = await report.send(device())
-    except jobs.NoOpenJob:
-        return jobs.NO_JOB
+    except jobs.NoOpenJob as e:
+        return str(e)
     except (report.ReportError, OSError, httpx.HTTPError) as e:
         return f"Could not send the report: {e}. Try again in a moment."
     return f"Service report {out['report_no']} with {out['photos']} photo(s) sent to the supervisor on Telegram."

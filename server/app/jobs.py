@@ -48,8 +48,20 @@ def open_job(device_id: str) -> sqlite3.Row:
         "SELECT * FROM jobs WHERE device_id=? AND status='open' ORDER BY id DESC LIMIT 1", (device_id,)
     ).fetchone()
     if row is None:
-        raise NoOpenJob(NO_JOB)
+        raise NoOpenJob(_no_job_message(device_id))
     return row
+
+
+def _no_job_message(device_id: str) -> str:
+    """After signing, tools must not make the agent start a duplicate job for the same customer."""
+    last = get_db().execute(
+        "SELECT j.* FROM jobs j JOIN agreements a ON a.job_id=j.id AND a.signed_at IS NOT NULL "
+        "WHERE j.device_id=? ORDER BY j.id DESC LIMIT 1", (device_id,)).fetchone()
+    if last is None or (now() - datetime.fromisoformat(last["created_at"])).total_seconds() > 3 * 3600:
+        return NO_JOB
+    return (f"Job #{last['id']} for {last['customer_name']} is finished: the agreement is signed. Do NOT start a "
+            "new job or ask for consent again unless they name a different customer. To send its report, call "
+            "send_job_report.")
 
 
 def add_event(job_id: int, kind: str, text: str, ref: str | None = None) -> int:

@@ -95,3 +95,20 @@ def test_jobs_pages_need_key(client):
     job_id = get_db().execute("SELECT id FROM jobs").fetchone()["id"]
     detail = client.get(f"/jobs/{job_id}?key=test-key")
     assert detail.status_code == 200 and "consent" in detail.text
+
+
+def test_customer_pdf_is_the_service_report(monkeypatch):
+    from app import report
+    monkeypatch.setattr(report, "render", lambda job: b"%PDF-SERVICE-REPORT " + job["customer_name"].encode())
+    ag = make("Puan Siti")
+    url = agreement.sign(D, ag["id"], SIG["strokes"])
+    token = url.rsplit("/", 1)[1]
+    assert (agreement.pdf_dir() / token).read_bytes() == b"%PDF-SERVICE-REPORT Puan Siti"
+
+
+def test_report_draws_signature_without_error():
+    from app import report
+    ag = make()
+    agreement.sign(D, ag["id"], [[[100, 300], [200, 250], [300, 320]], [[120, 340], [380, 330]]])
+    job = get_db().execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 1").fetchone()
+    assert report.render(job)[:4] == b"%PDF"
