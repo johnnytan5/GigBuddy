@@ -27,7 +27,7 @@ def test_join_body_shape():
     assert p["llm"]["system_messages"] == [{"role": "system", "content": convoai.SYSTEM_PROMPT}]
     assert p["llm"]["greeting_message"] == convoai.GREETING
     assert p["tts"] == {"vendor": "microsoft", "params": {"key": "k", "region": "southeastasia", "voice_name": "en-US-AnaNeural"}}
-    assert p["llm"]["url"] == "https://api.openai.com/v1/chat/completions" and p["llm"]["params"]["model"] == "gpt-4o-mini"
+    assert p["llm"]["url"] == "https://openrouter.ai/api/v1/chat/completions" and p["llm"]["params"]["model"] == "openai/gpt-4o-mini"
 
 
 def test_llm_override(monkeypatch):

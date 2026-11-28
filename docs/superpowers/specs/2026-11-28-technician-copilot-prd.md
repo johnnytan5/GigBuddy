@@ -99,7 +99,7 @@ Any tool with no open job (except `start_job`, `cancel_fall_alert`) returns "No 
 
 ## Agent configuration
 
-- LLM: OpenAI-compatible. Defaults `LLM_URL=https://api.openai.com/v1/chat/completions`, `LLM_MODEL=gpt-4o-mini`; override with your own endpoint via `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL`. Vision uses the same URL and key with `VISION_MODEL` (default `gpt-4o-mini`).
+- LLM: OpenAI-compatible. Defaults `LLM_URL=https://openrouter.ai/api/v1/chat/completions` (OpenRouter), `LLM_MODEL=openai/gpt-4o-mini`; override with your own endpoint via `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL`. Vision uses the same URL and key with `VISION_MODEL` (default `openai/gpt-4o-mini`).
 - ASR: Agora `ares`, `ASR_LANGUAGE` default `en-US`. TTS: `TTS_VENDOR` + `TTS_PARAMS` (JSON), from the hackathon's Agora credits.
 - Greeting: "Hi, I'm GigBuddy. Who's the customer today, and how many units?"
 - System prompt (exact):
