@@ -97,7 +97,7 @@ async def state(token: str):
     pending = photos._pending(job["id"]) if job["status"] == "open" else None
     view = screen.get(job["device_id"]) if job["status"] == "open" else {"view": "idle", "data": {}}
     return {
-        "job": {"id": job["id"], "customer": job["customer_name"], "units": job["units"], "address": job["address"],
+        "job": {"id": job["id"], "customer": job["customer_name"], "technician": jobs.TECHNICIAN, "units": job["units"], "address": job["address"],
                 "quote_rm": job["quote_rm"], "status": job["status"], "minutes": _minutes(job),
                 "consent": {1: "given", 0: "refused"}.get(job["consent"], "not asked")},
         "screen": {"view": view["view"], "label": SCREEN_LABEL.get(view["view"], view["view"]),

@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo
 from . import screen
 from .db import get_db
 
+# ponytail: one technician for the demo; map device_id -> technician when there is a fleet
+TECHNICIAN = "Tan Hao Wen"
 NO_JOB = "No open job. Ask for the customer's name and number of units first."
 TZ = ZoneInfo("Asia/Kuala_Lumpur")
 _approval_lock = threading.Lock()  # first tap wins even if two taps race

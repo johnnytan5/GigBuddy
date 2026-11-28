@@ -163,7 +163,7 @@ def render(job) -> bytes:
         ("Units", str(job["units"])), ("Quoted", f"RM {job['quote_rm']:.2f}")])
     b2 = pdf.kv_box(107, y, 87, "Job", [
         ("Job no.", f"#{job['id']}  ({report_no(job)})"), ("Date", f"{start:%d %b %Y}"),
-        ("Time", f"{start:%H:%M} - {end:%H:%M}  ({minutes} min)"), ("Technician", f"device {job['device_id']}")])
+        ("Time", f"{start:%H:%M} - {end:%H:%M}  ({minutes} min)"), ("Technician", jobs.TECHNICIAN)])
     pdf.set_y(max(b1, b2) + 4)
 
     # outcome strip
@@ -272,7 +272,7 @@ def render(job) -> bytes:
         pdf.add_page()
     pdf.ln(6)
     y = pdf.get_y()
-    for x, title, value in ((16, "Technician", f"GigBuddy device {job['device_id']}"),
+    for x, title, value in ((16, "Technician", f"{jobs.TECHNICIAN} (GigBuddy {job['device_id']})"),
                             (107, "Customer", f"Signed {datetime.fromisoformat(ag['signed_at']):%d %b %Y %H:%M}" if signed else "Not signed")):
         pdf.set_draw_color(*INK)
         pdf.line(x, y + 12, x + 80, y + 12)
@@ -303,7 +303,7 @@ def summary(job) -> str:
     ag = get_db().execute("SELECT * FROM agreements WHERE job_id=? ORDER BY id DESC LIMIT 1", (job["id"],)).fetchone()
     lines = [f"🧰 <b>GigBuddy service report</b> {e(report_no(job))}",
              f"<b>{e(job['customer_name'])}</b> · {e(job['address'] or 'no address')} · {job['units']} unit(s)",
-             f"SOP: {steps}/{len(jobs.sop()['steps'])} steps · status {e(job['status'])}"]
+             f"Technician: {e(jobs.TECHNICIAN)} · SOP: {steps}/{len(jobs.sop()['steps'])} steps · status {e(job['status'])}"]
     if findings:
         lines.append("Findings: " + "; ".join(e(f) for f in findings[:5]))
     for a in approvals:

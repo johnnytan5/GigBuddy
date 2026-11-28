@@ -150,3 +150,13 @@ async def test_send_job_report_without_telegram():
     async with Client(tools.mcp) as c:
         out = (await c.call_tool("send_job_report", {})).content[0].text
     assert out.startswith("Could not send the report: Telegram is not configured")
+
+
+def test_technician_name_everywhere(client):
+    from app import report
+    job_id = _full_job()
+    job = get_db().execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+    assert "Tan Hao Wen" in report.summary(job)
+    assert client.get(f"/m/{token(job_id)}/state").json()["job"]["technician"] == "Tan Hao Wen"
+    from app import convoai
+    assert "Tan Hao Wen" in convoai.SYSTEM_PROMPT

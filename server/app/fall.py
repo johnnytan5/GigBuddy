@@ -39,7 +39,7 @@ async def _escalate(device_id: str) -> None:
         jobs.add_event(job["id"], "fall", "no response, supervisor alerted")
     screen.set_view(device_id, "alert", {"text": "Supervisor alerted. Help is coming.", "seconds": 0})
     await send_telegram(
-        f"⚠️ GigBuddy fall alert\nDevice: {device_id}\nJob: {job['customer_name'] if job else 'none'}\n"
+        f"⚠️ GigBuddy fall alert\nTechnician: {jobs.TECHNICIAN} (device {device_id})\nJob: {job['customer_name'] if job else 'none'}\n"
         f"Time: {jobs.now():%H:%M}\nNo response for {ALERT_DELAY_S:g} s."
     )
 

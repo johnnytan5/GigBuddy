@@ -154,6 +154,7 @@ def render_pdf(job, events, ag, strokes) -> bytes:
     for line in (
         f"Agreement: ag_{ag['id']}    Date: {created:%d %b %Y}",
         f"Customer: {job['customer_name']}",
+        f"Technician: {jobs.TECHNICIAN}",
         f"Address: {job['address'] or '-'}",
         f"Units: {job['units']}    Quoted: RM{job['quote_rm']:.2f}",
         f"Recording consent: {consent['text'] + ' at ' + _hhmm(consent['ts']) if consent else 'not asked'}",

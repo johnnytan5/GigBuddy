@@ -200,7 +200,7 @@ async function poll() {
 function render() {
   const j = S.job;
   $('customer').textContent = j.customer;
-  $('meta').textContent = `${j.units} unit${j.units > 1 ? 's' : ''}${j.address ? ' · ' + j.address : ''} · ${j.minutes} min`;
+  $('meta').textContent = `${j.technician} · ${j.units} unit${j.units > 1 ? 's' : ''}${j.address ? ' · ' + j.address : ''} · ${j.minutes} min`;
   $('status').textContent = j.status === 'open' ? 'In progress' : 'Closed';
   $('status').className = 'pill ' + j.status;
   $('now').innerHTML = j.status === 'open'
