@@ -66,7 +66,7 @@ Screen: every tool that changes the screen sets the device's view and bumps a ve
 | POST `/action` | `{"action":"approve"\|"reject"\|"fall_ok","ref":str}` | 204 |
 | POST `/agreement/{agreement_id}/sign` | `{"strokes":[[[x,y],...],...]}` (screen px, 0–479) | 200 `{"url":str}` |
 | POST `/fall` | none | 202 |
-| POST `/photo` | JPEG bytes (`image/jpeg`) | 200 `{"photo_id":str}` |
+| POST `/photo?ref=<ph_n>` | JPEG bytes (`image/jpeg`, max 2 MB); `ref` optional (none = labelled by current SOP step) | 200 `{"photo_id":str}`, 400 not JPEG, 409 no job or already uploaded |
 
 ### Screen views
 
@@ -78,6 +78,7 @@ Screen: every tool that changes the screen sets the device's view and bumps a ve
 | `agreement` | `{"id":"ag_<n>","lines":[str],"total_rm":number}` |
 | `qr` | `{"url":str,"caption":str}` |
 | `alert` | `{"text":str,"seconds":15}` |
+| `photo` | `{"id":"ph_<n>","kind":str,"note":str,"capture":bool}`: show the label and a Snap button; `capture:true` means shoot now |
 
 String limits on device: title 64, detail 256, item 96, each line 64, max 8 lines, url 192 bytes. The server truncates to these limits.
 
@@ -92,6 +93,8 @@ String limits on device: title 64, detail 256, item 96, each line 64, max 8 line
 | `get_job_log` | none | timestamped lines of the job |
 | `request_approval` | `item:str, price_rm:float` | shows `approval` view, returns approval id |
 | `create_agreement` | `items:[{"desc":str,"price_rm":float}], notes:str=""` | stores agreement, shows `agreement` view, returns id + server total |
+| `request_photo` | `kind:before\|after\|old_part\|new_part\|damage\|reading, note:str=""` | Shows the `photo` view with that label; the upload is stored under it |
+| `take_photo` | none | Hands-free shot: sets `capture:true` on the pending request, or makes a step-labelled one |
 | `check_sop_photo` | none | P2: vision verdict for latest photo vs current step criteria |
 | `cancel_fall_alert` | none | cancels a pending fall alert |
 

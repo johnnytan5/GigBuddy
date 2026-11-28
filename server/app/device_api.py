@@ -1,10 +1,10 @@
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import agreement, convoai, fall, jobs, screen
+from . import agreement, convoai, fall, jobs, photos, screen
 from .db import get_db
 from .config import get_settings
 
@@ -94,3 +94,16 @@ async def session_stop(device_id: str):
 async def post_fall(device_id: str):
     await fall.report_fall(device_id)
     return Response(status_code=202)
+
+
+@router.post("/photo")
+async def post_photo(device_id: str, request: Request, ref: str | None = None):
+    body = await request.body()
+    try:
+        return {"photo_id": photos.save_upload(device_id, body, ref)}
+    except jobs.NoOpenJob:
+        raise HTTPException(status_code=409, detail=jobs.NO_JOB)
+    except photos.AlreadyUploaded:
+        raise HTTPException(status_code=409, detail="photo already uploaded")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

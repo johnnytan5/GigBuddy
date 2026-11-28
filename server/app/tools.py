@@ -4,7 +4,9 @@ from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_http_headers
 from pydantic import BaseModel, Field
 
-from . import agreement, fall, jobs
+from typing import Literal
+
+from . import agreement, fall, jobs, photos
 
 DEFAULT_DEVICE = "mosaico-01"
 mcp = FastMCP("gigbuddy")
@@ -92,6 +94,24 @@ def create_agreement(items: list[Item], notes: str = "") -> str:
     result = agreement.create_agreement(device(), [i.model_dump() for i in items], notes)
     return (f"Agreement {result['id']} is on screen, total RM{result['total_rm']:.2f}. "
             "Ask the customer to check it and sign on the screen.")
+
+
+@mcp.tool
+@spoken
+def request_photo(kind: Literal["before", "after", "old_part", "new_part", "damage", "reading"], note: str = "") -> str:
+    """Get the camera ready for a labelled photo. kind: before/after the work, old_part removed, new_part fitted,
+    damage found, or a gauge/meter reading. note: what is in the photo, e.g. 'capacitor 35uF'."""
+    ref = photos.request_photo(device(), kind, note)
+    return (f"Camera ready for {photos.LABELS[kind]}{': ' + note if note else ''} ({ref}). "
+            "Ask them to tap Snap on the screen, or call take_photo when they say snap.")
+
+
+@mcp.tool
+@spoken
+def take_photo() -> str:
+    """Take the photo now (hands-free). Uses the pending request_photo label, else labels it with the current SOP step."""
+    ref = photos.take_photo(device())
+    return f"Taking photo {ref} now."
 
 
 @mcp.tool

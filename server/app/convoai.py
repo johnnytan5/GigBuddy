@@ -19,7 +19,9 @@ SYSTEM_PROMPT = (
     "record_consent. Use get_next_step when they ask what to do next, add_finding when they report a problem or "
     "reading, get_job_log when they ask what they did. If work is needed that is not in the quoted job, say so and "
     "call request_approval with the item and price; never assume it was approved, check get_job_log. At the end, "
-    "read back the items and call create_agreement. If you hear they fell or are hurt, ask if they are OK; if they "
+    "read back the items and call create_agreement. When they want a photo (before or after the work, an old or new "
+    "part, damage, a gauge reading), call request_photo with that kind and a short note; when they say snap, call "
+    "take_photo. If you hear they fell or are hurt, ask if they are OK; if they "
     "say they are fine, call cancel_fall_alert. Never give electrical or gas safety advice beyond the SOP."
 )
 GREETING = "Hi, I'm GigBuddy. Who's the customer today, and how many units?"

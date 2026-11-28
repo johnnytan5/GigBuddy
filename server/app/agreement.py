@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-from . import jobs, screen
+from . import jobs, photos, screen
 from .config import get_settings
 from .db import get_db
 
@@ -113,6 +113,35 @@ def _hhmm(iso: str) -> str:
     return datetime.fromisoformat(iso).strftime("%H:%M")
 
 
+PHOTO_ORDER = ("before", "after", "old_part", "new_part", "damage", "reading", "step")
+
+
+def _photo_section(pdf: FPDF, rows) -> None:
+    rows = sorted(rows, key=lambda r: (PHOTO_ORDER.index(r["kind"]) if r["kind"] in PHOTO_ORDER else 99, r["id"]))
+    if not rows:
+        return
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Photos", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    w, h, gap = 58, 44, 4  # three per row
+    for i, r in enumerate(rows):
+        if i % 3 == 0:
+            if pdf.get_y() + h + 12 > pdf.page_break_trigger:
+                pdf.add_page()
+            y = pdf.get_y()
+        x = pdf.l_margin + (i % 3) * (w + gap)
+        try:
+            pdf.image(r["path"], x=x, y=y, w=w, h=h, keep_aspect_ratio=True)
+        except Exception:  # a corrupt upload must not break the agreement
+            pdf.rect(x, y, w, h)
+        pdf.set_xy(x, y + h + 1)
+        label = f"{photos.LABELS.get(r['kind'], r['kind'])} {_hhmm(r['ts'])}: {r['note']}"
+        pdf.multi_cell(w, 4, safe(label)[:90])
+        if i % 3 == 2 or i == len(rows) - 1:
+            pdf.set_xy(pdf.l_margin, y + h + 10)
+
+
 def render_pdf(job, events, ag, strokes) -> bytes:
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(True, 15)
@@ -150,6 +179,7 @@ def render_pdf(job, events, ag, strokes) -> bytes:
     if ag["notes"]:
         pdf.ln(2)
         pdf.multi_cell(0, 6, safe(f"Notes: {ag['notes']}"))
+    _photo_section(pdf, photos.for_job(job["id"]))
     pdf.ln(6)
     pdf.cell(0, 6, safe(f"Customer signature ({_hhmm(ag['signed_at'])}):"), new_x="LMARGIN", new_y="NEXT")
     x0, y0, box = pdf.get_x(), pdf.get_y(), 60
