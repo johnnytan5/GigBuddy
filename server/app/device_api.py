@@ -2,6 +2,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
+from . import screen
 from .config import get_settings
 
 
@@ -16,4 +17,7 @@ router = APIRouter(prefix="/device/{device_id}", dependencies=[Depends(require_d
 
 @router.get("/screen")
 def get_screen(device_id: str, since: int = 0):
-    return Response(status_code=204)
+    view = screen.get(device_id)
+    if view["version"] <= since:
+        return Response(status_code=204)
+    return view

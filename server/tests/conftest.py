@@ -21,7 +21,8 @@ def settings(monkeypatch, tmp_path):
         monkeypatch.setenv(k, v)
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    from app import config, db
+    from app import config, db, screen
+    screen.reset()
     config.get_settings.cache_clear()
     db.reset()
     yield config.get_settings()
