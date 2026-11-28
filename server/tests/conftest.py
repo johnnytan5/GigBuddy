@@ -25,6 +25,8 @@ def settings(monkeypatch, tmp_path):
     screen.reset()
     from app import convoai
     convoai.ACTIVE.clear()
+    from app import fall
+    fall._pending.clear()
     config.get_settings.cache_clear()
     db.reset()
     yield config.get_settings()

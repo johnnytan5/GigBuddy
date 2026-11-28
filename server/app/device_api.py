@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import agreement, convoai, jobs, screen
+from . import agreement, convoai, fall, jobs, screen
 from .db import get_db
 from .config import get_settings
 
@@ -42,7 +42,9 @@ def post_action(device_id: str, body: Action):
             jobs.resolve_approval(device_id, body.ref, body.action == "approve")
         except jobs.NoOpenJob:
             raise HTTPException(status_code=409, detail=jobs.NO_JOB)
-    elif body.action != "fall_ok":
+    elif body.action == "fall_ok":
+        fall.cancel(device_id)
+    else:
         raise HTTPException(status_code=400, detail="unknown action")
     return Response(status_code=204)
 
@@ -86,3 +88,9 @@ async def session_start(device_id: str):
 async def session_stop(device_id: str):
     await convoai.end_session(get_settings(), device_id, lambda c: _save_transcript(device_id, c))
     return Response(status_code=204)
+
+
+@router.post("/fall", status_code=202)
+async def post_fall(device_id: str):
+    await fall.report_fall(device_id)
+    return Response(status_code=202)
