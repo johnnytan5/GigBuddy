@@ -5,6 +5,8 @@ idf_component_register(
          "usb_console.c"
          "usb_capture.c" "ui.c" "pair_code_font.c" "agora_auth.c" "agora_signaling.c"
          "stream_messages.c" "webrtc.c"
+         "gigbuddy_client.c" "screen_protocol.c" "screen_poll.c" "views_logic.c"
+         "avatar.c" "views.c" "fall_detect.c" "imu.c"
     INCLUDE_DIRS "."
     REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
              esp_capture esp_audio_codec esp_codec_dev usb_device_uac

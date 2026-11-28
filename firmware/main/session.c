@@ -5,6 +5,7 @@
 #include "agora_auth.h"
 #include "app_state.h"
 #include "bot_station.h"
+#include "gigbuddy_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -56,7 +57,6 @@ void session_request(bool start)
 {
     atomic_store(&request_state, start ? SESSION_STARTED : SESSION_STOPPED);
     if (!start) {
-        bot_station_cancel();
         app_set_status(APP_STOPPING, "Stopping MyBot conversation");
     } else {
         app_set_status(APP_STARTING, "Starting MyBot conversation");
@@ -67,8 +67,9 @@ static void stop_active(const char *reason)
 {
     log_session_identity("stopping");
     stop_webrtc();
-    if (bot_station_has_active_conversation() && network_is_connected()) {
-        esp_err_t result = bot_station_stop_conversation(reason);
+    (void)reason;
+    if (gb_has_session() && network_is_connected()) {
+        esp_err_t result = gb_session_stop();
         if (result != ESP_OK) {
             ESP_LOGW(TAG, "MyBot stop deferred: %s", esp_err_to_name(result));
         }
@@ -82,12 +83,11 @@ static bool start_active(void)
         app_set_status(APP_ERROR, "Wi-Fi and network time are required");
         return false;
     }
-    bot_station_prepare_start();
-    app_set_status(APP_STARTING, "Starting MyBot conversation");
-    esp_err_t result = bot_station_start_conversation(&conversation);
+    app_set_status(APP_STARTING, "Starting GigBuddy session");
+    esp_err_t result = gb_session_start(&conversation);
     if (result != ESP_OK) {
         ESP_LOGE(TAG, "MyBot conversation start failed: %s", esp_err_to_name(result));
-        app_set_status(APP_ERROR, "MyBot conversation start failed; check pairing");
+        app_set_status(APP_ERROR, "GigBuddy server unreachable");
         return false;
     }
     char url[AGORA_DEMO_URL_SIZE];
@@ -95,20 +95,20 @@ static bool start_active(void)
     if (agora_auth_create_session(conversation.app_id,
                                   conversation.channel, conversation.uid,
                                   url, sizeof(url), token, sizeof(token)) != 0) {
-        bot_station_stop_conversation("error");
+        gb_session_stop();
         app_set_status(APP_ERROR, "Could not create WHIP credential");
         return false;
     }
     ESP_LOGI(TAG, "WHIP credential ready: channel=%s uid=%s",
              conversation.channel, conversation.uid);
     if (!session_requested()) {
-        bot_station_stop_conversation("device_hangup");
+        gb_session_stop();
         app_set_status(APP_PAIRED, "Conversation cancelled");
         return false;
     }
     app_set_status(APP_CONNECTING, "Connecting to MyBot");
     if (start_webrtc(url, token) != 0) {
-        bot_station_stop_conversation("error");
+        gb_session_stop();
         app_set_status(APP_ERROR, "WebRTC connection failed");
         return false;
     }
@@ -165,7 +165,7 @@ static void session_task(void *argument)
 
 esp_err_t session_init(void)
 {
-    atomic_store(&request_state, SESSION_WAITING_FOR_PAIRING);
+    atomic_store(&request_state, SESSION_STOPPED);
     active = false;
     if (xTaskCreate(session_task, "mybot_session", SESSION_TASK_STACK_SIZE,
                     NULL, 5, NULL) != pdPASS) {

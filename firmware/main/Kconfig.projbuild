@@ -33,3 +33,36 @@ menu "Mosaico MyBot demo"
             disabled for normal conversations.
 endmenu
 
+
+menu "GigBuddy"
+    config GIGBUDDY_API_BASE
+        string "GigBuddy server base URL (no trailing slash)"
+        default "https://gigbuddy.example.com"
+    config GIGBUDDY_DEVICE_ID
+        string "Device id"
+        default "mosaico-01"
+    config GIGBUDDY_DEVICE_KEY
+        string "Device key (X-Device-Key, matches server DEVICE_KEY)"
+        default ""
+    config GIGBUDDY_IMU_LOG
+        bool "Log |a| at 10 Hz for fall threshold tuning"
+        default n
+    config GIGBUDDY_FALL_FREEFALL_MG
+        int "Free-fall threshold (milli-g)"
+        default 400
+    config GIGBUDDY_FALL_FREEFALL_MS
+        int "Minimum free-fall duration (ms)"
+        default 80
+    config GIGBUDDY_FALL_IMPACT_MG
+        int "Impact threshold (milli-g)"
+        default 2500
+    config GIGBUDDY_FALL_IMPACT_WINDOW_MS
+        int "Impact must follow free-fall within (ms)"
+        default 1000
+    config GIGBUDDY_FALL_STILL_TOL_MG
+        int "Stillness tolerance around 1 g (milli-g)"
+        default 150
+    config GIGBUDDY_FALL_STILL_MS
+        int "Stillness needed before alerting (ms)"
+        default 2000
+endmenu

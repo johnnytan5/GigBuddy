@@ -8,6 +8,8 @@
 #include "nvs_flash.h"
 #include "session.h"
 #include "ui.h"
+#include "imu.h"
+#include "screen_poll.h"
 #include "usb_audio.h"
 #include "usb_console.h"
 
@@ -68,14 +70,13 @@ void app_main(void)
         }
     }
 
-    bool bot_station_ready = false;
-    result = bot_station_init();
-    if (result != ESP_OK) {
-        ESP_LOGE("APP", "MyBot Device API initialization failed: %s", esp_err_to_name(result));
-        degraded = true;
-    } else {
-        bot_station_ready = true;
-    }
+    /* GigBuddy: our server starts the ConvoAI agent, so Bot Station pairing is skipped.
+     * ponytail: bot_station.c stays compiled but unused; delete after the demo. */
+    bool bot_station_ready = true;
+    app_set_pairing_ready(true);
+    app_set_status(APP_IDLE, "Ready");
+    screen_poll_start();
+    imu_start();
     if (bot_station_ready) {
         result = session_init();
         if (result != ESP_OK) {

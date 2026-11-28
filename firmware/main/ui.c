@@ -10,6 +10,7 @@
 #include "esp_log.h"
 #include "esp_wifi.h"
 #include "lvgl.h"
+#include "views.h"
 #include "media.h"
 #include "network.h"
 #include "session.h"
@@ -885,6 +886,11 @@ static void ai_button_clicked(void *handle, void *user_data)
     atomic_store(&ai_button_pending, true);
 }
 
+static void gb_avatar_tap(void)
+{
+    atomic_store(&ai_button_pending, true); /* same path as the orange AI button */
+}
+
 static void init_ai_button(void)
 {
     button_handle_t buttons[BSP_BUTTON_NUM] = {0};
@@ -938,6 +944,11 @@ static void refresh(lv_timer_t *timer)
     refresh_session_info(&state);
     network_status_t network;
     network_get_status(&network);
+    bool pages_hidden = lv_obj_has_flag(wifi_page, LV_OBJ_FLAG_HIDDEN) &&
+                        lv_obj_has_flag(password_page, LV_OBJ_FLAG_HIDDEN) &&
+                        lv_obj_has_flag(details_page, LV_OBJ_FLAG_HIDDEN) &&
+                        lv_obj_has_flag(brightness_sheet, LV_OBJ_FLAG_HIDDEN);
+    views_tick(&state, network.connection == NETWORK_CONNECTED && state.pairing_ready && pages_hidden);
     update_wifi_status_button(&network);
     set_visible(duration_label, state.pairing_ready);
     set_visible(duration_heading, state.pairing_ready);
@@ -1290,6 +1301,7 @@ esp_err_t ui_init(void)
 
     init_ai_button();
     refresh(NULL);
+    views_init(screen, gb_avatar_tap);
     lv_timer_create(refresh, 100, NULL);
     bsp_display_unlock();
     return ESP_OK;
