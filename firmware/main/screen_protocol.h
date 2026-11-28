@@ -1,0 +1,18 @@
+#pragma once
+
+#include <stdbool.h>
+
+typedef enum { VIEW_IDLE, VIEW_STEP, VIEW_APPROVAL, VIEW_AGREEMENT, VIEW_QR, VIEW_ALERT } view_kind_t;
+
+typedef struct {
+    int version;
+    view_kind_t kind;
+    int n, total, seconds;
+    char id[24], title[65], detail[257], item[97], url[193], caption[65], text[129];
+    char lines[8][65];
+    int line_count;
+    double price_rm, total_rm;
+} screen_view_t;
+
+/* Parse the server's screen JSON. False on malformed JSON or unknown view. Strings are truncated to fit. */
+bool screen_parse(const char *json, screen_view_t *out);
