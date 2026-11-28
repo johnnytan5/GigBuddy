@@ -67,7 +67,7 @@ def take_photo(device_id: str) -> str:
     return row["ref"]
 
 
-def save_upload(device_id: str, jpeg: bytes, ref: str | None) -> str:
+def save_upload(device_id: str, jpeg: bytes, ref: str | None, clear_screen: bool = True) -> str:
     if len(jpeg) > MAX_BYTES or not jpeg.startswith(b"\xff\xd8"):
         raise ValueError("expected a JPEG of at most 2 MB")
     job = jobs.open_job(device_id)
@@ -85,8 +85,20 @@ def save_upload(device_id: str, jpeg: bytes, ref: str | None) -> str:
     path.write_bytes(jpeg)
     db.execute("UPDATE photos SET path=?, ts=? WHERE id=?", (str(path), jobs.now().isoformat(), row["id"]))
     jobs.add_event(job["id"], "photo", f"{row['kind']}: {row['note']}".rstrip(": "), ref)
-    screen.set_view(device_id, "idle", {})
+    if clear_screen:
+        screen.set_view(device_id, "idle", {})
     return ref
+
+
+def save_phone(device_id: str, jpeg: bytes, kind: str, note: str = "") -> str:
+    """Photo taken on the technician's phone. Fills Buddy's pending request of the same kind, else adds a new one."""
+    if kind not in KINDS:
+        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+    job = jobs.open_job(device_id)
+    pending = _pending(job["id"])
+    if pending is not None and pending["kind"] == kind:
+        return save_upload(device_id, jpeg, pending["ref"])
+    return save_upload(device_id, jpeg, _new(job, kind, note or "from phone"), clear_screen=False)
 
 
 def for_job(job_id: int) -> list:
