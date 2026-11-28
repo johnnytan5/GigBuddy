@@ -35,6 +35,8 @@ def settings(monkeypatch, tmp_path):
     convoai._probe_cache.clear()
     from app import fall
     fall._pending.clear()
+    from app import parts
+    parts._loaded = False
     config.get_settings.cache_clear()
     db.reset()
     yield config.get_settings()

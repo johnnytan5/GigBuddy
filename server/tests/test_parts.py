@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+from app.db import get_db
 import respx
 from fastmcp import Client
 
@@ -119,3 +120,18 @@ async def test_vision_uses_own_endpoint_and_effort(monkeypatch):
     sent = json.loads(req.content)
     assert req.headers["authorization"] == "Bearer meta-key"
     assert sent["model"] == "muse-ember-1.0" and sent["reasoning_effort"] == "low"
+
+
+@pytest.mark.parametrize("query,sku", [("servo", "SRV-SG90"), ("sg90 micro servo", "SRV-SG90"),
+                                       ("red led", "LED-5-RED"), ("220 ohm resistor", "RES-220"),
+                                       ("jumper wire male male", "WIRE-JMP-MM"), ("breadboard", "BB-830"),
+                                       ("lampu merah", "LED-5-RED"), ("diagnosis fee", "SVC-DIAG")])
+def test_demo_rig_parts_found(query, sku):
+    assert parts.search(query)[0]["sku"] == sku
+
+
+def test_catalog_reloads_on_new_process():
+    parts.ensure_loaded()
+    get_db().execute("UPDATE parts SET price_rm=999 WHERE sku='RES-220'")
+    parts._loaded = False  # what a restart does
+    assert parts.get_part("RES-220")["price_rm"] == 0.5
