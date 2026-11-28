@@ -167,18 +167,18 @@ def render(job) -> bytes:
     y = pdf.get_y()
     b1 = pdf.kv_box(16, y, 87, "Customer & site", [
         ("Customer", job["customer_name"]), ("Address", job["address"] or "-"),
-        ("Units", str(job["units"])), ("Quoted", f"RM {job['quote_rm']:.2f}")])
+        ("Units", str(job["units"])),
+        ("Total charged", f"RM {ag['total_rm']:.2f}" if ag else f"RM {job['quote_rm']:.2f} (quoted)")])
     b2 = pdf.kv_box(107, y, 87, "Job", [
         ("Job no.", f"#{job['id']}  ({report_no(job)})"), ("Date", f"{start:%d %b %Y}"),
         ("Time", f"{start:%H:%M} - {end:%H:%M}  ({minutes} min)"), ("Technician", jobs.TECHNICIAN)])
     pdf.set_y(max(b1, b2) + 4)
 
     # outcome strip
-    approved_total = sum(a["price"] for a in approvals if a["status"] == "Approved")
     signed = bool(ag and ag["signed_at"])
     outcome = [("SOP steps", f"{len(steps_done)} / {len(sop['steps'])}"), ("Findings", str(len(findings))),
-               ("Extra work approved", f"RM {approved_total:.2f}"),
-               ("Agreement", f"Signed, RM {ag['total_rm']:.2f}" if signed else "Drafted, unsigned" if ag else "None")]
+               ("Total", f"RM {ag['total_rm']:.2f}" if ag else "-"),
+               ("Agreement", "Signed" if signed else "Drafted, unsigned" if ag else "None")]
     w = 178 / len(outcome)
     for i, (k, v) in enumerate(outcome):
         x = 16 + i * w
@@ -336,7 +336,8 @@ def summary(job) -> str:
     for a in approvals:
         lines.append(f"Extra work: {e(a['item'])} RM{a['price']:.2f} — {a['status'].lower()}")
     if ag:
-        lines.append(f"Agreement: RM{ag['total_rm']:.2f}, " + ("signed ✅" if ag["signed_at"] else "not signed yet"))
+        lines.append("Charges: " + "; ".join(f"{e(it['desc'])} RM{it['price_rm']:.2f}" for it in json.loads(ag["items_json"])))
+        lines.append(f"<b>Total: RM{ag['total_rm']:.2f}</b>, " + ("signed ✅" if ag["signed_at"] else "not signed yet"))
     from .phone import job_url
     lines.append(f'<a href="{e(job_url(job))}">Open the job</a>')
     return "\n".join(lines)[:1000]  # Telegram caption limit is 1024

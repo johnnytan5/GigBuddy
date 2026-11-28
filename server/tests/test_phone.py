@@ -157,6 +157,8 @@ def test_technician_name_everywhere(client):
     job_id = _full_job()
     job = get_db().execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
     assert "Tan Hao Wen" in report.summary(job)
+    assert "Diagnosis RM50.00; SG90 micro servo RM6.50" in report.summary(job)
+    assert "<b>Total: RM56.50</b>" in report.summary(job)
     assert client.get(f"/m/{token(job_id)}/state").json()["job"]["technician"] == "Tan Hao Wen"
     from app import convoai
     assert "Tan Hao Wen" in convoai.SYSTEM_PROMPT
