@@ -12,6 +12,9 @@
 #include "freertos/FreeRTOS.h"
 #include "nvs.h"
 #include "settings.h"
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+#include "mosaico_shared.h"
+#endif
 
 static const char *TAG = "NETWORK";
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
@@ -226,6 +229,17 @@ esp_err_t network_start(void)
     char ssid[33] = {0};
     char password[65] = {0};
     bool available = load_credentials(ssid, password);
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    if (!available) {
+        available = mosaico_shared_get("wifi_ssid", ssid, sizeof(ssid)) == ESP_OK &&
+                    ssid[0] && mosaico_shared_get("wifi_password", password, sizeof(password)) == ESP_OK &&
+                    strlen(password) <= 63;
+        if (!available) {
+            ssid[0] = '\0';
+            password[0] = '\0';
+        }
+    }
+#endif
     if (!available && CONFIG_MYBOT_WIFI_SSID[0] &&
         strlen(CONFIG_MYBOT_WIFI_SSID) <= 32 &&
         strlen(CONFIG_MYBOT_WIFI_PASSWORD) <= 63) {

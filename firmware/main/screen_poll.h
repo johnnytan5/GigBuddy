@@ -1,12 +1,10 @@
 #pragma once
-
 #include <stdbool.h>
+#include "esp_err.h"
 
-#include "screen_protocol.h"
+typedef enum { GB_APPROVE, GB_REJECT, GB_SIGN, GB_FALL_OK, GB_PHOTO } gb_input_t;
 
-/* Background task polling GET /screen: every 1 s while a session runs, else every 5 s. */
-void screen_poll_start(void);
-/* Called from the LVGL timer: copies the newest view if one arrived since the last call. */
-bool screen_poll_take(screen_view_t *out);
-/* Show a view immediately without the server (e.g. local fall alert). */
-void screen_poll_inject(const screen_view_t *view);
+esp_err_t screen_poll_start(void);
+void screen_poll_after_fall(void);
+/* Takes ownership of signature_json only if successfully queued. */
+bool screen_submit(gb_input_t type, int version, const char *id, char *signature_json);

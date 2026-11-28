@@ -12,7 +12,10 @@ enum { BSP_BUTTON_AI, BSP_BUTTON_NUM };
 #define BSP_BATTERY_I2C_ADDR 0x55
 #define BSP_BATTERY_I2C_SPEED_HZ 400000
 
-lv_display_t *bsp_display_start(void);
+typedef struct { int buffer_height, tear_avoid_mode; } bsp_display_config_t;
+#define BSP_DISPLAY_DEFAULT_CONFIG() {0}
+#define ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE 0
+lv_display_t *bsp_display_start_with_config(const bsp_display_config_t *config);
 bool bsp_display_lock(int timeout_ms);
 void bsp_display_unlock(void);
 esp_err_t bsp_display_brightness_set(int percent);

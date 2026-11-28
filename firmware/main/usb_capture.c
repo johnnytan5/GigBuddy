@@ -167,6 +167,9 @@ static esp_capture_err_t source_read(esp_capture_audio_src_if_t *src,
         samples_read[index] += samples;
         return ESP_CAPTURE_ERR_OK;
     }
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    return ESP_CAPTURE_ERR_NOT_SUPPORTED;
+#else
     int64_t duration_us = samples * 1000000ULL / 48000;
     next_frame_us[index] += duration_us;
     /* Keep the capture pipeline paced and avoid flooding Opus on USB underflow. */
@@ -197,6 +200,7 @@ static esp_capture_err_t source_read(esp_capture_audio_src_if_t *src,
     frame->pts = samples_read[index] * 1000 / 48000;
     samples_read[index] += samples;
     return ESP_CAPTURE_ERR_OK;
+#endif
 }
 
 static esp_capture_err_t source_stop(esp_capture_audio_src_if_t *src)

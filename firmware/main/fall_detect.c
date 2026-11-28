@@ -66,10 +66,10 @@ bool fall_detect_feed(fall_detector_t *d, float ax, float ay, float az, int64_t 
         }
         break;
     case WAIT_IMPACT:
-        if (g > c->impact_g) {
-            go(d, SETTLE, t);
-        } else if (elapsed > c->impact_window_ms) {
+        if (elapsed > c->impact_window_ms) {
             go(d, ARMED, t);
+        } else if (g > c->impact_g) {
+            go(d, SETTLE, t);
         }
         break;
     case SETTLE:
