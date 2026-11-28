@@ -4,6 +4,8 @@
 
 Team **Romeo & Juliet** (Tan Hao Wen, Lim Jia Le) · Physical AI Hackathon Malaysia 2026
 
+![GigBuddy pitch cover: the ESP-Mosaico showing the GigBuddy home screen](docs/images/pitch-cover.jpg)
+
 ---
 
 ## Part 1: The business
@@ -36,6 +38,34 @@ GigBuddy clips onto the technician. They talk to it hands-free while they work. 
 | Falls (impact over 2.5 g, then stillness) | Asks "Are you OK?" and alerts the supervisor if there is no answer in 15 seconds |
 
 GigBuddy is an assistant, not a script. It only brings up the SOP when the technician asks for the next step or whether they missed something.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/home-screen.png" alt="GigBuddy home screen on the 480 by 480 device display: clock, Wi-Fi, session timer, Buddy listening, Stop button and volume"></td>
+<td width="50%"><img src="docs/images/device.png" alt="ESP-Mosaico device showing the GigBuddy home screen"></td>
+</tr>
+<tr>
+<td align="center">The device screen during a session (Buddy is listening)</td>
+<td align="center">The same screen on the ESP-Mosaico</td>
+</tr>
+</table>
+
+What the technician and supervisor get at the end of a job:
+
+<table>
+<tr>
+<td width="62%"><img src="docs/images/service-report.jpg" alt="Service report PDF: customer and job details, SOP steps done, findings, approved parts, charges and total"></td>
+<td width="38%"><img src="docs/images/phone-page.jpg" alt="Phone page for a job: SOP steps and the timestamped job log"></td>
+</tr>
+<tr>
+<td align="center">Service report PDF, sent to Telegram and linked by QR (simulated job)</td>
+<td align="center">Phone view of a live job, opened from the device's QR code</td>
+</tr>
+</table>
+
+![Photo evidence taken by the device camera: before, the new part, and after](docs/images/photo-evidence.jpg)
+
+*Photo evidence from the device camera during the breadboard demo: before, the new LED, and after.*
 
 ### Who it is for
 
@@ -90,6 +120,10 @@ The full business case is in [docs/BRD-technician-copilot.md](docs/BRD-technicia
 ## Part 2: The technology
 
 ### Architecture
+
+![GigBuddy architecture: ESP-Mosaico device, Agora cloud with the ConvoAI voice agent, the GigBuddy server with MCP tools, and outputs to Telegram and the customer's phone](docs/images/architecture.png)
+
+The same flow as a Mermaid diagram:
 
 ```mermaid
 flowchart LR
