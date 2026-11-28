@@ -1,4 +1,4 @@
-"""Rebuild app/static/demo/sample-service-report.pdf and report-N.jpg from the current report template.
+"""Rebuild demo/public/ (the Next.js demo site): sample-service-report.pdf and report-N.jpg from the current report template.
 
 Same story the /demo page plays. Throwaway DB, nothing touches the real server data.
     cd server && .venv/bin/python scripts/make_demo_assets.py   (needs ImageMagick for the page images)
@@ -19,7 +19,7 @@ from app.db import get_db  # noqa: E402
 
 config.load_dotenv = lambda *a, **k: None
 config.get_settings.cache_clear()
-OUT = Path(__file__).resolve().parents[1] / "app" / "static" / "demo"
+OUT = Path(__file__).resolve().parents[2] / "demo" / "public"
 clock = [datetime(2026, 11, 28, 10, 2, tzinfo=timezone(timedelta(hours=8)))]
 
 
