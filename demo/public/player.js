@@ -92,12 +92,13 @@ function drawView(now) {
   const f = (now - flashAt) / 260; if (f >= 0 && f < 1) { g.fillStyle = `rgba(255,255,255,${1 - f})`; g.fillRect(0, 0, 480, 480); }
   if (tap && now - tap.at < 500) { const r = (now - tap.at) / 500; g.strokeStyle = `rgba(255,255,255,${1 - r})`; g.lineWidth = 4; g.beginPath(); g.arc(tap.x, tap.y, 10 + 30*r, 0, 7); g.stroke(); }
 }
+const LABEL = { before: 'BEFORE', new_part: 'NEW PART', after: 'AFTER' };
 const SIG = [[[20,70],[40,40],[60,30],[75,55],[80,85],[95,60],[115,35],[130,62],[140,88],[160,55],[185,40],[205,70]],[[215,60],[240,48],[265,58],[280,40]]];
 function frame(now) { g.fillStyle = '#000'; g.fillRect(0, 0, 480, 480); drawBuddy(now); drawView(now); requestAnimationFrame(frame); }
 
 /* ---------------- the script ---------------- */
 const PDF = new URL('sample-service-report.pdf', location.href).href;
-const AG_LINES = ['Diagnosis and inspection fee RM50.00', 'Resistor 220 ohm 1/4 W RM0.10'];
+const AG_LINES = ['Diagnosis and inspection fee RM50.00', 'LED 5 mm green RM0.20'];
 const say = (who, t) => ({ say: who, t });
 const tool = (name, args, result, fx = null) => ({ tool: name, args, result, fx });
 const SCRIPT = [
@@ -108,37 +109,37 @@ const SCRIPT = [
   say('cust', 'Yes, you can record.'),
   tool('record_consent', { granted: true }, 'Consent recorded: yes.'),
   say('buddy', 'Thank you. Recording is on.'),
-  say('tech', 'Take a before photo of the board. Snap.'),
-  tool('request_photo', { kind: 'before', note: 'control board, status LED dark' }, 'ph_1 on screen.', { screen: { k: 'photo', kind: 'BEFORE', note: 'control board, status LED dark' } }),
-  tool('take_photo', {}, 'Photo ph_1 saved (before).', { snap: 'before', note: 'control board, status LED dark' }),
+  say('tech', 'Take a before photo of the circuit. Snap.'),
+  tool('request_photo', { kind: 'before', note: 'status LED circuit, LED dark' }, 'ph_1 on screen.', { screen: { k: 'photo', kind: 'BEFORE', note: 'status LED circuit, LED dark' } }),
+  tool('take_photo', {}, 'Photo ph_1 saved (before).', { snap: 'before', note: 'status LED circuit, LED dark' }),
   say('buddy', 'Before photo saved.'),
-  say('tech', 'The LED is not lighting at all.'),
-  tool('add_finding', { text: 'Status LED dark on power-on', step_number: 2 }, 'Logged.'),
-  say('buddy', 'Noted. Check the LED polarity first: the long leg goes to the resistor side.'),
-  say('tech', 'Buddy, look at the LED. Is it the right way round?'),
-  tool('look_at_photo', { question: 'Is the LED the right way round, and is there a resistor in series?' },
-    "The LED's long leg sits in the ground rail, so it is reversed. I can't see a resistor in series with it.", { snap: 'damage', note: 'LED reversed, no resistor' }),
-  say('buddy', "It's reversed: the long leg is on the ground rail. I also can't see a resistor in series."),
-  tool('add_finding', { text: 'LED long leg on ground rail, polarity reversed', step_number: 5 }, 'Logged.'),
-  say('tech', "Flipped it, still nothing. Oh, there's no resistor in the circuit."),
-  tool('add_finding', { text: '220 ohm current-limiting resistor missing', step_number: 5 }, 'Logged.'),
-  say('buddy', 'Without a resistor the LED needs one to light safely. Shall I quote a 220 ohm resistor?'),
-  say('tech', 'Yes, quote one 220 ohm resistor.'),
-  tool('quote_part', { sku: 'RES-220', qty: 1 }, 'Approval ap_1 on screen: Resistor 220 ohm 1/4 W, RM0.10 (catalog price).', { screen: { k: 'approval', item: 'Resistor 220 ohm 1/4 W', price: 0.10 } }),
+  say('tech', 'The green status LED is not lighting at all.'),
+  tool('add_finding', { text: 'Green status LED dark on power-on', step_number: 2 }, 'Logged.'),
+  say('buddy', 'Noted. Want me to look at the wiring?'),
+  say('tech', 'Yes Buddy, look at the circuit. Is it wired right?'),
+  tool('look_at_photo', { question: 'Is the green LED wired correctly, with the right polarity and a resistor in series?' },
+    'The LED is the right way round and a resistor is in series. The wiring looks correct, but the LED is not lit.'),
+  say('buddy', 'Wiring looks right: correct polarity and the resistor is there. The LED itself may be dead.'),
+  tool('add_finding', { text: 'Wiring and resistor OK, green LED suspected dead', step_number: 5 }, 'Logged.'),
+  say('tech', 'Yeah, LED is burnt. Quote one new green LED.'),
+  tool('quote_part', { sku: 'LED-5-GRN', qty: 1 }, 'Approval ap_1 on screen: LED 5 mm green, RM0.20 (catalog price).', { screen: { k: 'approval', item: 'LED 5 mm green', price: 0.20 } }),
   { approve: true },
-  say('buddy', 'Puan Siti approved the resistor, RM 0.10.'),
-  say('tech', 'Okay resistor in, LED is on now. Take an after photo, snap.'),
-  tool('add_finding', { text: 'Resistor fitted, status LED on', step_number: 7 }, 'Logged.'),
-  tool('take_photo', { kind: 'after' }, 'Photo ph_3 saved (after).', { screen: { k: 'photo', kind: 'AFTER', note: 'status LED lit' }, snap: 'after', note: 'status LED lit' }),
+  say('buddy', 'Puan Siti approved the new green LED, RM 0.20.'),
+  say('tech', 'Photo of the new LED before I fit it. Snap.'),
+  tool('take_photo', { kind: 'new_part' }, 'Photo ph_2 saved (new part).', { screen: { k: 'photo', kind: 'NEW PART', note: 'new green LED before fitting' }, snap: 'new_part', note: 'new green LED before fitting' }),
+  say('buddy', 'New part photo saved.'),
+  say('tech', 'Okay new LED in, it lights up green now. After photo, snap.'),
+  tool('add_finding', { text: 'Green LED replaced, status light working', step_number: 7 }, 'Logged.'),
+  tool('take_photo', { kind: 'after' }, 'Photo ph_3 saved (after).', { screen: { k: 'photo', kind: 'AFTER', note: 'green LED lit' }, snap: 'after', note: 'green LED lit' }),
   say('buddy', 'After photo saved. Nice fix.'),
   say('tech', 'Did I forget anything?'),
   tool('check_progress', {}, 'Logged: steps 2, 5, 7. Not logged: 1 Isolate power, 3 Open panel, 4 Inspect board, 6 Valve actuator, 8 Power-on test.'),
-  say('buddy', 'Two things: test the dispense valve servo, and do a power-on dispense test.'),
-  say('tech', 'Valve servo works, I tested it. Okay wrap up: diagnosis fee and the resistor.'),
-  tool('add_finding', { text: 'Valve servo opens and closes fully', step_number: 6 }, 'Logged.'),
-  tool('create_agreement', { items: [{ sku: 'SVC-DIAG' }, { sku: 'RES-220' }] }, 'Agreement ag_1 on screen, total RM50.10. Ask the customer to sign.',
-    { screen: { k: 'agreement', lines: AG_LINES, total: 50.10 } }),
-  say('buddy', 'Puan Siti, the total is RM 50.10. Please check it and sign on the screen.'),
+  say('buddy', 'Two things: test the dispense valve, and do a power-on dispense test.'),
+  say('tech', 'Valve works and it dispenses fine, I tested it. Okay wrap up: diagnosis fee and the LED.'),
+  tool('add_finding', { text: 'Valve and power-on dispense test passed', step_number: 8 }, 'Logged.'),
+  tool('create_agreement', { items: [{ sku: 'SVC-DIAG' }, { sku: 'LED-5-GRN' }] }, 'Agreement ag_1 on screen, total RM50.20. Ask the customer to sign.',
+    { screen: { k: 'agreement', lines: AG_LINES, total: 50.20 } }),
+  say('buddy', 'Puan Siti, that is the diagnosis fee RM 50 and the LED RM 0.20, total RM 50.20. Please sign on the screen.'),
   { sign: true },
   say('buddy', 'Signed, thank you. Scan the QR for your copy.'),
   say('tech', 'Send the report to my supervisor.'),
@@ -155,18 +156,18 @@ function add(html, cls) { const el = document.createElement('div'); el.className
 function wait(ms, my) { return new Promise(res => { let left = ms; let prev = performance.now();
   const step = now => { if (my !== run) return; if (playing) { left -= (now - prev) * speed; } prev = now; left <= 0 ? res() : requestAnimationFrame(step); };
   requestAnimationFrame(step); }); }
-function addPhoto(kind, note) { const fig = document.getElementById('photos').children[{ before: 0, damage: 1, after: 2 }[kind]];
-  fig.className = ''; fig.innerHTML = `<img src="photo-${kind}.jpg" alt="${esc(kind)} photo: ${esc(note)}"><figcaption>${kind.toUpperCase()} · ${esc(note)}</figcaption>`; }
+function addPhoto(kind, note) { const fig = document.getElementById('photos').children[{ before: 0, new_part: 1, after: 2 }[kind]];
+  fig.className = ''; fig.innerHTML = `<img src="photo-${kind}.jpg" alt="${esc(kind)} photo: ${esc(note)}"><figcaption>${LABEL[kind]} · ${esc(note)}</figcaption>`; }
 function showTelegram() {
   document.getElementById('tg').innerHTML = `<div class="tg">
     <a class="doc" href="${PDF}" target="_blank" rel="noopener"><span>PDF</span><div>SR-20261128-0001.pdf<small>GigBuddy service report · 2 pages</small></div></a>
     <p>🧰 <b>GigBuddy service report</b> SR-20261128-0001
 <b>Puan Siti Aminah</b> · No. 8, Jalan USJ 9/5, Subang Jaya · 1 unit(s)
-Technician: Tan Hao Wen · SOP: 5/8 steps · status closed
-Findings: Status LED dark on power-on; LED long leg on ground rail, polarity reversed; 220 ohm current-limiting resistor missing; Resistor fitted, status LED on; Valve servo opens and closes fully
-Extra work: Resistor 220 ohm 1/4 W RM0.10 — approved
-Charges: Diagnosis and inspection fee RM50.00; Resistor 220 ohm 1/4 W RM0.10
-<b>Total: RM50.10</b>, signed ✅</p>
+Technician: Tan Hao Wen · SOP: 4/8 steps · status closed
+Findings: Green status LED dark on power-on; Wiring and resistor OK, green LED suspected dead; Green LED replaced, status light working; Valve and power-on dispense test passed
+Extra work: LED 5 mm green RM0.20 — approved
+Charges: Diagnosis and inspection fee RM50.00; LED 5 mm green RM0.20
+<b>Total: RM50.20</b>, signed ✅</p>
     <div class="pages"><a href="${PDF}" target="_blank" rel="noopener"><img src="report-0.jpg" alt="Service report page 1"></a><a href="${PDF}" target="_blank" rel="noopener"><img src="report-1.jpg" alt="Service report page 2"></a></div>
   </div>`; }
 async function play(my) {
@@ -185,7 +186,7 @@ async function play(my) {
       const e = s.fx || {};
       if (e.screen) { view = { ...e.screen }; await wait(1200, my); }
       if (e.snap) {
-        if (!e.screen) { view = { k: 'photo', kind: e.snap.toUpperCase(), note: e.note }; await wait(900, my); }
+        if (!e.screen) { view = { k: 'photo', kind: LABEL[e.snap], note: e.note }; await wait(900, my); }
         flashAt = performance.now(); add(`device camera snaps → POST /photo (${e.snap})`, 'dev'); addPhoto(e.snap, e.note);
         await wait(600, my); view = { k: 'idle' };
       }
@@ -209,7 +210,7 @@ async function play(my) {
 }
 function reset() { run++; idx = 0; elapsed = 0; feed.innerHTML = ''; view = { k: 'idle' }; setMood('sleepy'); statusEl.textContent = 'Press play';
   document.getElementById('prog').style.width = '0'; document.getElementById('clock').textContent = '0:00';
-  document.getElementById('photos').innerHTML = ['before', 'damage', 'after'].map(k => `<figure class="empty">${k}</figure>`).join('');
+  document.getElementById('photos').innerHTML = ['before', 'new_part', 'after'].map(k => `<figure class="empty">${LABEL[k].toLowerCase()}</figure>`).join('');
   document.getElementById('tg').innerHTML = '<p class="wait">The service report arrives here when the technician says "send the report".</p>'; }
 playBtn.addEventListener('click', () => {
   if (idx >= SCRIPT.length) reset();

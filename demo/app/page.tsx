@@ -38,7 +38,7 @@ export default function Page() {
         <section className="panel">
           <h2>Photo evidence (device camera)</h2>
           <div className="photos" id="photos">
-            <figure className="empty">before</figure><figure className="empty">damage</figure><figure className="empty">after</figure>
+            <figure className="empty">before</figure><figure className="empty">new part</figure><figure className="empty">after</figure>
           </div>
         </section>
         <section className="panel">
