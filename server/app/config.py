@@ -27,7 +27,7 @@ DEFAULTS = {
     "db_path": "./gigbuddy.db",
     "data_dir": ".",
     "port": "8100",
-    "enable_string_uid": "false",
+    "enable_string_uid": "true",  # device WHIP joins with ?stringuid=1001
     "llm_reasoning_effort": "",
     "vision_url": "",
     "vision_api_key": "",

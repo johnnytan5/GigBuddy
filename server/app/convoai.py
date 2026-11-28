@@ -47,7 +47,15 @@ def _checked(token: str) -> str:
     return token
 
 
+def string_uid(s: Settings) -> bool:
+    return s.enable_string_uid.lower() == "true"
+
+
 def rtc_token(s: Settings, channel: str, uid: int) -> str:
+    # the device joins over WHIP as string account "1001", so the agent must be a string account too
+    if string_uid(s):
+        return _checked(RtcTokenBuilder.build_token_with_user_account(
+            s.agora_app_id, s.agora_app_cert, channel, str(uid), Role_Publisher, TOKEN_TTL))
     return _checked(RtcTokenBuilder.build_token_with_uid(
         s.agora_app_id, s.agora_app_cert, channel, uid, Role_Publisher, TOKEN_TTL))
 
@@ -127,7 +135,7 @@ def build_join_body(s: Settings, device_id: str, channel: str, token: str, llm: 
             "token": token,
             "agent_rtc_uid": AGENT_UID,
             "remote_rtc_uids": [DEVICE_UID],
-            "enable_string_uid": s.enable_string_uid.lower() == "true",
+            "enable_string_uid": string_uid(s),
             "idle_timeout": 120,
             "advanced_features": {"enable_tools": True},
             "parameters": {"data_channel": "datastream"},

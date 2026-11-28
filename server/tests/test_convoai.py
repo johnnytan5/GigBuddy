@@ -143,3 +143,20 @@ def test_assemblyai_asr(monkeypatch):
     assert "preset" not in b  # TTS is BYOK microsoft in conftest, ASR is BYOK assemblyai
     assert b["properties"]["asr"] == {"vendor": "assemblyai", "language": "en-US",
                                       "params": {"api_key": "aai", "language": "en-US"}}
+
+
+def test_string_uid_default_matches_device_whip(monkeypatch):
+    # device joins with ?stringuid=1001; agent must use string accounts or it never sees the device
+    from app.agora_token.RtcTokenBuilder2 import RtcTokenBuilder
+    calls = []
+    monkeypatch.setattr(RtcTokenBuilder, "build_token_with_user_account",
+                        staticmethod(lambda *a: calls.append(a) or "007tok"))
+    s = get_settings()
+    assert body()["properties"]["enable_string_uid"] is True
+    assert convoai.rtc_token(s, "ch", 1000) == "007tok" and calls[0][3] == "1000"
+
+
+def test_numeric_uid_opt_out(monkeypatch):
+    monkeypatch.setenv("ENABLE_STRING_UID", "false")
+    get_settings.cache_clear()
+    assert body()["properties"]["enable_string_uid"] is False
