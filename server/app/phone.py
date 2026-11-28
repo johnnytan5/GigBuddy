@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import agreement, convoai, jobs, parts, photos, screen
@@ -125,6 +125,14 @@ def photo(token: str, photo_token: str):
     if row is None:
         raise HTTPException(status_code=404)
     return FileResponse(row["path"], media_type="image/jpeg")
+
+
+@router.get("/{token}/report.pdf")
+def report_pdf(token: str):
+    from . import report
+    job = _job(token)
+    return Response(report.render(job), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{report.report_no(job)}.pdf"'})
 
 
 @router.get("/{token}/parts")

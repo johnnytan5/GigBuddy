@@ -1,3 +1,4 @@
+import httpx
 import functools
 
 from fastmcp import FastMCP
@@ -168,6 +169,20 @@ def show_job_link() -> str:
     job = jobs.open_job(device())
     screen.set_view(device(), "qr", {"url": phone.job_url(job), "caption": "Scan to open this job on your phone"})
     return "The QR code for the job page is on the screen. Tell them to scan it with their phone camera."
+
+
+@mcp.tool
+async def send_job_report() -> str:
+    """Send the service report (PDF, summary and photos) for this job to the supervisor on Telegram.
+    Use when the technician asks to send or submit the report, or after the agreement is signed."""
+    from . import report
+    try:
+        out = await report.send(device())
+    except jobs.NoOpenJob:
+        return jobs.NO_JOB
+    except (report.ReportError, OSError, httpx.HTTPError) as e:
+        return f"Could not send the report: {e}. Try again in a moment."
+    return f"Service report {out['report_no']} with {out['photos']} photo(s) sent to the supervisor on Telegram."
 
 
 @mcp.tool

@@ -118,6 +118,7 @@ tr.total td { font-weight: 700; border: 0; font-size: 17px; }
   <section id="job">
     <div class="card"><h2 id="sopTitle">SOP</h2><ol class="steps" id="steps"></ol></div>
     <div class="card"><h2>Job log</h2><ul class="log" id="log"></ul></div>
+    <a class="btn" id="reportLink" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Service report (PDF)</a>
   </section>
 
   <section id="talk" class="hidden">
@@ -316,6 +317,7 @@ async function searchParts(q) {
 }
 $('partsForm').onsubmit = e => { e.preventDefault(); searchParts($('q').value); };
 
+$('reportLink').href = base + '/report.pdf';
 show(); poll();
 setInterval(() => { if (!document.hidden) poll(); }, 2000);
 })();

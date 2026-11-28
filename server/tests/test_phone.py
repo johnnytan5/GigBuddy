@@ -102,3 +102,51 @@ def test_migration_adds_column_to_old_db(tmp_path):
     cols = [r[1] for r in db.connect(str(path)).execute("PRAGMA table_info(jobs)")]
     assert "view_token" in cols
     db.connect(str(path))  # second run is a no-op
+
+
+def _full_job():
+    from app import fall  # noqa: F401
+    job_id = jobs.start_job(D, "Encik Ahmad bin Ismail", 2, "No. 12, Jalan SS2/24, Petaling Jaya", 160)
+    jobs.record_consent(D, True)
+    for _ in range(3):
+        jobs.next_step(D)
+    jobs.add_finding(D, "LED not lighting, resistor missing")
+    ref = jobs.request_approval(D, "SG90 micro servo", 6.5)
+    jobs.resolve_approval(D, ref, True)
+    photos.save_upload(D, JPEG, photos.request_photo(D, "before", "circuit before fix"))
+    agreement.create_agreement(D, [{"desc": "Diagnosis", "price_rm": 50}, {"desc": "SG90 micro servo", "price_rm": 6.5}], "Recheck in 3 months")
+    return job_id
+
+
+def test_service_report_pdf(client):
+    from app import report
+    job_id = _full_job()
+    job = get_db().execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+    pdf = report.render(job)
+    assert pdf[:4] == b"%PDF" and len(pdf) > 2000
+    assert report._approvals(jobs.events(job_id)) == [
+        {"item": "SG90 micro servo", "price": 6.5, "time": report._approvals(jobs.events(job_id))[0]["time"], "status": "Approved"}]
+    r = client.get(f"/m/{token(job_id)}/report.pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+
+
+async def test_send_job_report_tool(respx_mock, monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    from app.config import get_settings
+    get_settings.cache_clear()
+    job_id = _full_job()
+    doc = respx_mock.post("https://api.telegram.org/bot123:abc/sendDocument").respond(json={"ok": True})
+    pic = respx_mock.post("https://api.telegram.org/bot123:abc/sendPhoto").respond(json={"ok": True})
+    async with Client(tools.mcp) as c:
+        out = (await c.call_tool("send_job_report", {})).content[0].text
+    assert "sent to the supervisor" in out and doc.called and pic.called
+    assert b"SR-" in doc.calls[0].request.content and b"Encik Ahmad" in doc.calls[0].request.content
+    assert any(e["kind"] == "report" for e in jobs.events(job_id))
+
+
+async def test_send_job_report_without_telegram():
+    _full_job()
+    async with Client(tools.mcp) as c:
+        out = (await c.call_tool("send_job_report", {})).content[0].text
+    assert out.startswith("Could not send the report: Telegram is not configured")
