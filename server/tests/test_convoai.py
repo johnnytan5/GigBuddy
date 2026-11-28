@@ -113,3 +113,13 @@ def test_bad_app_cert_fails_loudly(monkeypatch, client, dev_headers):
     get_settings.cache_clear()
     r = client.post(f"/device/{D}/session/start", headers=dev_headers)
     assert r.status_code == 502 and "AGORA_APP_CERT" in r.text
+
+
+def test_llm_reasoning_effort_passed(monkeypatch):
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "minimal")
+    get_settings.cache_clear()
+    assert body()["properties"]["llm"]["params"] == {"model": "openai/gpt-4o-mini", "reasoning_effort": "minimal"}
+
+
+def test_llm_reasoning_effort_omitted_by_default():
+    assert "reasoning_effort" not in body()["properties"]["llm"]["params"]

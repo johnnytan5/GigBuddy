@@ -25,6 +25,10 @@ DEFAULTS = {
     "data_dir": ".",
     "port": "8100",
     "enable_string_uid": "false",
+    "llm_reasoning_effort": "",
+    "vision_url": "",
+    "vision_api_key": "",
+    "vision_reasoning_effort": "",
 }
 
 
@@ -50,6 +54,10 @@ class Settings:
     data_dir: str
     port: str
     enable_string_uid: str
+    llm_reasoning_effort: str
+    vision_url: str  # empty = same as llm_url
+    vision_api_key: str  # empty = same as llm_api_key
+    vision_reasoning_effort: str
 
 
 @lru_cache

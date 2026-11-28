@@ -78,7 +78,8 @@ def build_join_body(s: Settings, device_id: str, channel: str, token: str) -> di
             "llm": {
                 "url": s.llm_url,
                 "api_key": s.llm_api_key,
-                "params": {"model": s.llm_model},
+                "params": {"model": s.llm_model,
+                           **({"reasoning_effort": s.llm_reasoning_effort} if s.llm_reasoning_effort else {})},
                 "system_messages": [{"role": "system", "content": SYSTEM_PROMPT}],
                 "greeting_message": GREETING,
                 "max_history": 32,

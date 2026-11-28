@@ -100,3 +100,22 @@ async def test_part_tools():
         assert "ap_" in out and "RM" in out
         out = (await c.call_tool("get_part_price", {"part": "unicorn horn"})).content[0].text
         assert "No part" in out
+
+
+@respx.mock
+async def test_vision_uses_own_endpoint_and_effort(monkeypatch):
+    monkeypatch.setenv("VISION_URL", "https://api.meta.ai/v1/chat/completions")
+    monkeypatch.setenv("VISION_API_KEY", "meta-key")
+    monkeypatch.setenv("VISION_MODEL", "muse-ember-1.0")
+    monkeypatch.setenv("VISION_REASONING_EFFORT", "low")
+    from app.config import get_settings
+    get_settings.cache_clear()
+    jobs.start_job(D, "A")
+    photos.save_upload(D, JPEG, photos.request_photo(D, "old_part", ""))
+    route = respx.post("https://api.meta.ai/v1/chat/completions").mock(return_value=httpx.Response(200, json={
+        "choices": [{"message": {"content": "dual run capacitor 35+5 uF"}}]}))
+    await parts.find_part(D, "", "latest")
+    req = route.calls[0].request
+    sent = json.loads(req.content)
+    assert req.headers["authorization"] == "Bearer meta-key"
+    assert sent["model"] == "muse-ember-1.0" and sent["reasoning_effort"] == "low"
