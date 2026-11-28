@@ -14,9 +14,12 @@ from .db import get_db
 CATALOG = Path(__file__).parent / "parts" / "catalog.json"
 FIELDS = ("sku", "name", "category", "brand", "fits", "keywords", "price_rm", "stock", "image")
 DESCRIBE_PROMPT = (
-    "You see a part removed from an air conditioner or water purifier. Reply with ONE line of search keywords: "
+    "You see a part removed from an air conditioner or water purifier, or an electronics part on a breadboard (LED, resistor, servo, jumper wire). Reply with ONE line of search keywords: "
     "part type, brand, and any rating or model text printed on it (e.g. 'dual run capacitor 35+5 uF 450V'). No sentences."
 )
+
+
+_loaded = False
 
 
 @lru_cache
@@ -31,8 +34,13 @@ def ensure_loaded() -> None:
         keywords TEXT, price_rm REAL, stock INT, image TEXT);
       CREATE VIRTUAL TABLE IF NOT EXISTS parts_fts USING fts5(sku, name, category, brand, fits, keywords);
     """)
-    if db.execute("SELECT COUNT(*) FROM parts").fetchone()[0]:
+    global _loaded
+    if _loaded:
         return
+    # reload from catalog.json once per process so edits to the file reach a running server after restart
+    db.execute("DELETE FROM parts")
+    db.execute("DELETE FROM parts_fts")
+    _loaded = True
     rows = [tuple(p.get(f, "") for f in FIELDS) for p in _catalog()]
     db.executemany(f"INSERT INTO parts({','.join(FIELDS)}) VALUES({','.join('?' * len(FIELDS))})", rows)
     db.executemany("INSERT INTO parts_fts(sku, name, category, brand, fits, keywords) VALUES(?,?,?,?,?,?)",
