@@ -160,6 +160,17 @@ def quote_part(sku: str, qty: int = 1) -> str:
 
 
 @mcp.tool
+@spoken
+def show_job_link() -> str:
+    """Show a QR code on the screen that opens this job on the technician's phone: live steps, captions,
+    photos, parts, agreement signing and today's summary."""
+    from . import phone, screen
+    job = jobs.open_job(device())
+    screen.set_view(device(), "qr", {"url": phone.job_url(job), "caption": "Scan to open this job on your phone"})
+    return "The QR code for the job page is on the screen. Tell them to scan it with their phone camera."
+
+
+@mcp.tool
 def cancel_fall_alert() -> str:
     """Cancel a pending fall alert when the technician says they are OK."""
     return "Fall alert cancelled." if fall.cancel(device()) else "No fall alert pending."

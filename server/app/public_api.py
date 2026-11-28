@@ -85,7 +85,8 @@ def job_detail(job_id: int, key: str = ""):
         for p in photos.for_job(job_id)
     ) or "<p>No photos.</p>"
     consent = {1: "given", 0: "refused"}.get(job["consent"], "not asked")
-    body = (f"<p><a href='/jobs?key={html.escape(key)}'>All jobs</a></p><h1>Job #{job_id}: {html.escape(job['customer_name'])}</h1>"
+    from .phone import view_token
+    body = (f"<p><a href='/jobs?key={html.escape(key)}'>All jobs</a> &middot; <a href='/m/{view_token(job)}'>Phone view</a></p><h1>Job #{job_id}: {html.escape(job['customer_name'])}</h1>"
             f"<p>{html.escape(job['address'] or '-')} &middot; {job['units']} unit(s) &middot; quoted RM{job['quote_rm']:.2f}"
             f" &middot; <span class={job['status']}>{job['status']}</span> &middot; recording consent {consent}</p>"
             f"<h2>Agreement</h2><ul>{pdfs}</ul><h2>Photos</h2><div class=grid>{grid}</div><h2>Log</h2><table>{events}</table><h2>Transcript</h2>{transcript}")

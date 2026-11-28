@@ -1,3 +1,4 @@
+import secrets
 import json
 import sqlite3
 import threading
@@ -31,8 +32,10 @@ def start_job(device_id: str, customer_name: str, units: int = 1, address: str =
     db = get_db()
     db.execute("UPDATE jobs SET status='closed' WHERE device_id=? AND status='open'", (device_id,))
     cur = db.execute(
-        "INSERT INTO jobs(device_id, customer_name, units, address, quote_rm, created_at) VALUES(?,?,?,?,?,?)",
-        (device_id, customer_name.strip(), max(1, int(units)), address, float(quote_rm), now().isoformat()),
+        "INSERT INTO jobs(device_id, customer_name, units, address, quote_rm, created_at, view_token)"
+        " VALUES(?,?,?,?,?,?,?)",
+        (device_id, customer_name.strip(), max(1, int(units)), address, float(quote_rm), now().isoformat(),
+         secrets.token_urlsafe(12)),
     )
     screen.set_view(device_id, "idle", {})
     return cur.lastrowid

@@ -34,6 +34,10 @@ def connect(path: str) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(SCHEMA)
+    try:  # ponytail: one-column migration for DBs created before the phone page; use real migrations if this grows
+        conn.execute("ALTER TABLE jobs ADD COLUMN view_token TEXT")
+    except sqlite3.OperationalError:
+        pass
     return conn
 
 

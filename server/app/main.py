@@ -3,7 +3,7 @@ import secrets
 from fastapi import FastAPI
 from starlette.responses import JSONResponse
 
-from . import device_api, public_api, tools
+from . import device_api, phone, public_api, tools
 from .config import get_settings
 
 
@@ -28,6 +28,7 @@ mcp_app = tools.mcp.http_app(path="/", stateless_http=True, json_response=True)
 app = FastAPI(title="GigBuddy", lifespan=mcp_app.lifespan)
 app.include_router(device_api.router)
 app.include_router(public_api.router)
+app.include_router(phone.router)
 app.mount("/mcp", BearerAuth(mcp_app))
 
 

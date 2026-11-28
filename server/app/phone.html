@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>GigBuddy job</title>
+<style>
+/* Phone companion to the clip-on device: sticky job header + section tabs, one column. */
+:root {
+  --bg: #f3f6f5; --card: #ffffff; --fg: #15201e; --muted: #5b6b68; --line: #dbe3e1;
+  --teal: #1a9e92; --teal-soft: #dff4f1; --hat: #e0a800; --hat-soft: #fff3cc;
+  --good: #1f8a52; --bad: #c9373c; --ink-on-teal: #ffffff;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0f1514; --card: #172120; --fg: #e5eeec; --muted: #93a5a2; --line: #26332f;
+  --teal: #2ec4b6; --teal-soft: #123430; --hat: #ffc93c; --hat-soft: #3a3011;
+  --good: #3fc07c; --bad: #ff6b6b; --ink-on-teal: #062320; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
+.top { display: flex; gap: 10px; align-items: center; }
+.buddy { width: 38px; height: 38px; flex: none; }
+.who { min-width: 0; flex: 1; }
+.who h1 { margin: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who p { margin: 0; color: var(--muted); font-size: 13px; }
+.pill { font: 600 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: var(--teal-soft); color: var(--teal); white-space: nowrap; }
+.pill.closed { background: var(--line); color: var(--muted); }
+.now { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.now b { color: var(--fg); }
+nav { display: flex; gap: 4px; overflow-x: auto; margin: 8px -14px 0; padding: 0 14px; scrollbar-width: none; }
+nav a { flex: none; padding: 9px 11px; font-size: 14px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+nav a.on { color: var(--fg); border-color: var(--teal); font-weight: 600; }
+nav a .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hat); margin-left: 5px; vertical-align: 1px; }
+main { padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 40px) max(14px, env(safe-area-inset-left, 0px)); max-width: 640px; margin: 0 auto; }
+section { display: grid; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+h2 { margin: 0; font-size: 13px; font-family: var(--mono); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 7px 0; align-items: start; }
+.steps .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); border: 1.5px solid var(--line); color: var(--muted); }
+.steps li.done .n { background: var(--teal); border-color: var(--teal); color: var(--ink-on-teal); }
+.steps li.cur { background: var(--hat-soft); border-radius: 8px; padding-inline: 6px; margin-inline: -6px; }
+.steps li.cur .n { border-color: var(--hat); color: var(--fg); }
+.steps li.done .t { color: var(--muted); }
+.steps .d { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.log { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.log li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; font-size: 14px; }
+.log time { font: 12px var(--mono); color: var(--muted); padding-top: 2px; }
+.tag { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: 6px; }
+.tag.approval_req, .tag.fall { color: var(--hat); } .tag.approval, .tag.signed { color: var(--good); }
+.cap { display: grid; gap: 8px; margin-top: 8px; }
+.bubble { max-width: 85%; padding: 8px 11px; border-radius: 14px; font-size: 15px; }
+.bubble.user { justify-self: end; background: var(--teal); color: var(--ink-on-teal); border-bottom-right-radius: 4px; }
+.bubble.assistant { justify-self: start; background: var(--line); border-bottom-left-radius: 4px; }
+.live { color: var(--bad); font: 600 11px var(--mono); }
+.empty { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.ask { background: var(--hat-soft); border: 1px solid var(--hat); border-radius: 10px; padding: 10px; font-size: 14px; }
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.photos figure { margin: 0; }
+.photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; background: var(--line); display: block; }
+.photos figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.photos figcaption b { color: var(--fg); font: 600 11px var(--mono); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+select, input[type=search], input[type=text] { font: inherit; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); min-width: 0; flex: 1; }
+button, .btn { font: 600 15px system-ui, sans-serif; padding: 11px 16px; border-radius: 10px; border: 0; background: var(--teal); color: var(--ink-on-teal); cursor: pointer; }
+button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+button:disabled { opacity: .45; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.parts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+.parts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.parts li:last-child { border: 0; }
+.sku { font: 12px var(--mono); color: var(--muted); }
+.price { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.stock { font-size: 12px; color: var(--muted); text-align: right; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; }
+td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.r { text-align: right; white-space: nowrap; padding-left: 10px; }
+tr.total td { font-weight: 700; border: 0; font-size: 17px; }
+.sig { width: 100%; aspect-ratio: 5 / 2; border-radius: 10px; border: 1.5px dashed var(--muted); background: var(--bg); touch-action: none; display: block; margin-top: 10px; }
+.ok { color: var(--good); font-weight: 600; }
+.err { color: var(--bad); font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.hidden { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .pulse { animation: p 1.4s ease-in-out infinite; } @keyframes p { 50% { opacity: .35; } } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <svg class="buddy" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="6" y="16" width="36" height="30" rx="15" fill="#2EC4B6" stroke="#1A9E92" stroke-width="1.5"/>
+      <path d="M13 17a11 10 0 0 1 22 0z" fill="#FFC93C"/><rect x="10" y="15" width="28" height="4" rx="2" fill="#E0A800"/>
+      <ellipse cx="18" cy="28" rx="4.5" ry="5.5" fill="#fff"/><ellipse cx="30" cy="28" rx="4.5" ry="5.5" fill="#fff"/>
+      <circle cx="18" cy="29" r="2.3" fill="#1B1B2F"/><circle cx="30" cy="29" r="2.3" fill="#1B1B2F"/>
+      <path d="M20 36q4 3 8 0" stroke="#1B1B2F" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="who"><h1 id="customer">Loading job…</h1><p id="meta"></p></div>
+    <span class="pill" id="status"></span>
+  </div>
+  <p class="now" id="now"></p>
+  <nav id="tabs">
+    <a href="#job" data-t="job">Job</a>
+    <a href="#talk" data-t="talk">Captions</a>
+    <a href="#photos" data-t="photos">Photos</a>
+    <a href="#parts" data-t="parts">Parts</a>
+    <a href="#sign" data-t="sign">Sign</a>
+    <a href="#day" data-t="day">My day</a>
+  </nav>
+</header>
+
+<main>
+  <section id="job">
+    <div class="card"><h2 id="sopTitle">SOP</h2><ol class="steps" id="steps"></ol></div>
+    <div class="card"><h2>Job log</h2><ul class="log" id="log"></ul></div>
+  </section>
+
+  <section id="talk" class="hidden">
+    <div class="card"><div class="row"><h2 style="flex:1">What you and Buddy said</h2><span id="liveTag"></span></div><div class="cap" id="cap"></div></div>
+  </section>
+
+  <section id="photos" class="hidden">
+    <div class="ask hidden" id="photoAsk"></div>
+    <div class="card">
+      <h2>Add from this phone</h2>
+      <div class="row" style="margin-top:8px">
+        <label for="kind" class="hidden">Photo type</label>
+        <select id="kind">
+          <option value="before">Before</option><option value="after">After</option>
+          <option value="old_part">Old part</option><option value="new_part">New part</option>
+          <option value="damage">Damage</option><option value="reading">Reading</option>
+        </select>
+        <label class="btn" for="file">Take photo</label>
+        <input id="file" type="file" accept="image/*" capture="environment" class="hidden">
+      </div>
+      <p class="err" id="photoMsg"></p>
+    </div>
+    <div class="card"><h2>Job photos</h2><div class="photos" id="grid"></div></div>
+  </section>
+
+  <section id="parts" class="hidden">
+    <div class="card">
+      <h2>Parts catalog</h2>
+      <form class="row" id="partsForm" style="margin-top:8px">
+        <input type="search" id="q" placeholder="e.g. capacitor 35uF, R32, fan motor" aria-label="Search parts">
+        <button>Search</button>
+      </form>
+      <ul class="parts" id="partsList"></ul>
+      <p class="empty">Prices come from the catalog. Ask Buddy to quote a part to put it on the screen for the customer to approve.</p>
+    </div>
+    <div class="card"><h2>Extra work on this job</h2><ul class="log" id="quotes"></ul></div>
+  </section>
+
+  <section id="sign" class="hidden">
+    <div class="card" id="agCard"></div>
+  </section>
+
+  <section id="day" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="dJobs">0</b><span>jobs today</span></div>
+      <div class="stat"><b id="dBilled">RM 0</b><span>billed</span></div>
+      <div class="stat"><b id="dAvg">–</b><span>avg per job</span></div>
+    </div>
+    <div class="card"><h2>Today</h2><table id="dayTable"></table></div>
+  </section>
+</main>
+
+<script>
+(() => {
+const base = location.pathname.replace(/\/$/, '');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rm = v => 'RM ' + Number(v).toFixed(2);
+let S = null, signedShown = false;
+
+/* tabs via hash */
+function show() {
+  const t = (location.hash || '#job').slice(1);
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.id !== t));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  if (t === 'parts' && !$('partsList').children.length) searchParts('');
+  if (t === 'sign') sizeSig();
+}
+addEventListener('hashchange', show);
+
+async function poll() {
+  try {
+    const r = await fetch(base + '/state', { cache: 'no-store' });
+    if (r.status === 404) { $('customer').textContent = 'Job not found'; return; }
+    S = await r.json(); render();
+  } catch (e) { /* offline blip: keep last state */ }
+}
+
+function render() {
+  const j = S.job;
+  $('customer').textContent = j.customer;
+  $('meta').textContent = `${j.units} unit${j.units > 1 ? 's' : ''}${j.address ? ' · ' + j.address : ''} · ${j.minutes} min`;
+  $('status').textContent = j.status === 'open' ? 'In progress' : 'Closed';
+  $('status').className = 'pill ' + j.status;
+  $('now').innerHTML = j.status === 'open'
+    ? `On Buddy's screen: <b>${esc(S.screen.label)}</b>${S.screen.title ? ' · ' + esc(S.screen.title) : ''}`
+    : `Recording consent ${esc(j.consent)}`;
+
+  $('sopTitle').textContent = S.sop.title;
+  $('steps').innerHTML = S.sop.steps.map(s => {
+    const cls = s.n < S.sop.current ? 'done' : s.n === S.sop.current ? 'cur' : '';
+    return `<li class="${cls}"><span class="n">${s.n < S.sop.current ? '✓' : s.n}</span><div><div class="t">${esc(s.title)}</div>${cls === 'cur' ? `<div class="d">${esc(s.detail)}</div>` : ''}</div></li>`;
+  }).join('');
+  $('log').innerHTML = S.events.length ? S.events.slice().reverse().map(e =>
+    `<li><time>${esc(e.time)}</time><div><span class="tag ${esc(e.kind)}">${esc(e.kind.replace('_req', ' request'))}</span>${esc(e.text)}</div></li>`).join('')
+    : '<li class="empty">Nothing logged yet.</li>';
+
+  const c = S.captions;
+  $('liveTag').innerHTML = c.live ? '<span class="live pulse">● LIVE</span>' : '';
+  $('cap').innerHTML = c.lines.length ? c.lines.map(l => `<div class="bubble ${l.role === 'user' ? 'user' : 'assistant'}">${esc(l.content)}</div>`).join('')
+    : `<p class="empty">${c.consent ? 'Captions appear here while you talk to Buddy.' : 'No captions: the customer has not agreed to recording.'}</p>`;
+
+  const ask = S.photo_request;
+  $('photoAsk').classList.toggle('hidden', !ask);
+  if (ask) { $('photoAsk').innerHTML = `Buddy is asking for a <b>${esc(ask.label)}</b> photo${ask.note ? ': ' + esc(ask.note) : ''}. Snap it on the device or here.`;
+    if (!$('kind').dataset.touched) $('kind').value = ask.kind; }
+  $('grid').innerHTML = S.photos.length ? S.photos.map(p =>
+    `<figure><a href="${esc(p.src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.src)}" alt="${esc(p.label)} photo"></a><figcaption><b>${esc(p.label)}</b> ${esc(p.time)} ${esc(p.note)}</figcaption></figure>`).join('')
+    : '<p class="empty">No photos yet.</p>';
+  document.querySelector('#tabs a[data-t=photos]').innerHTML = 'Photos' + (ask ? '<span class="dot"></span>' : '');
+
+  const q = S.events.filter(e => e.kind.startsWith('approval'));
+  $('quotes').innerHTML = q.length ? q.map(e => `<li><time>${esc(e.time)}</time><div><span class="tag ${esc(e.kind)}">${e.kind === 'approval_req' ? 'asked' : 'answer'}</span>${esc(e.text)}</div></li>`).join('')
+    : '<li class="empty">No extra work quoted.</li>';
+
+  renderAgreement();
+  const ag = S.agreement;
+  document.querySelector('#tabs a[data-t=sign]').innerHTML = 'Sign' + (ag && !ag.signed ? '<span class="dot"></span>' : '');
+
+  const d = S.day;
+  $('dJobs').textContent = `${d.done}/${d.count}`;
+  $('dBilled').textContent = 'RM ' + Math.round(d.billed_rm);
+  $('dAvg').textContent = d.avg_minutes == null ? '–' : d.avg_minutes + ' min';
+  $('dayTable').innerHTML = d.jobs.map(x => `<tr><td>${esc(x.customer)}${x.current ? ' <span class="tag">this job</span>' : ''}<div class="sku">${esc(x.status)} · ${x.minutes} min</div></td><td class="r">${x.billed_rm ? rm(x.billed_rm) : '–'}</td></tr>`).join('');
+}
+
+/* agreement + phone signature */
+let agKey = '';
+function renderAgreement() {
+  const ag = S.agreement, key = ag ? ag.id + ag.signed : 'none';
+  if (key === agKey) return; agKey = key;
+  if (!ag) { $('agCard').innerHTML = '<h2>Agreement</h2><p class="empty">No agreement yet. At the end of the job Buddy reads back the items and drafts one here.</p>'; return; }
+  const rows = ag.items.map(i => `<tr><td>${esc(i.desc)}</td><td class="r">${rm(i.price_rm)}</td></tr>`).join('');
+  const table = `<table>${rows}<tr class="total"><td>Total</td><td class="r">${rm(ag.total_rm)}</td></tr></table>`;
+  if (ag.signed) {
+    $('agCard').innerHTML = `<h2>Agreement ${esc(ag.id)}</h2>${table}<p class="ok">Signed. Share the PDF with the customer:</p>
+      <div class="row"><input type="text" id="pdfUrl" readonly value="${esc(ag.pdf)}" aria-label="PDF link"><button type="button" id="copy">Copy</button></div>
+      <p><a href="${esc(ag.pdf)}" target="_blank" rel="noopener">Open PDF</a> · <a id="wa" href="https://wa.me/?text=${encodeURIComponent('Your GigBuddy service agreement: ' + ag.pdf)}" target="_blank" rel="noopener">Send on WhatsApp</a></p>`;
+    $('copy').onclick = () => navigator.clipboard.writeText(ag.pdf).then(() => { $('copy').textContent = 'Copied'; }, () => $('pdfUrl').select());
+    return;
+  }
+  $('agCard').innerHTML = `<h2>Agreement ${esc(ag.id)}</h2>${table}
+    <p class="empty">Hand the phone to the customer to sign below. It replaces signing on Buddy's screen.</p>
+    <canvas class="sig" id="sig" aria-label="Signature pad"></canvas>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="clear">Clear</button><button type="button" id="signBtn" disabled style="flex:1">Sign agreement</button></div>
+    <p class="err" id="signMsg"></p>`;
+  setupSig();
+}
+let strokes = [], sigCtx = null;
+function sizeSig() { const c = $('sig'); if (!c) return; const r = c.getBoundingClientRect(); if (!r.width) return;
+  const dpr = devicePixelRatio || 1; c.width = r.width * dpr; c.height = r.height * dpr; sigCtx = c.getContext('2d'); sigCtx.scale(dpr, dpr); redraw(); }
+function redraw() { if (!sigCtx) return; const c = $('sig'), w = c.clientWidth, h = c.clientHeight;
+  sigCtx.clearRect(0, 0, w, h); sigCtx.lineWidth = 2.5; sigCtx.lineCap = sigCtx.lineJoin = 'round'; sigCtx.strokeStyle = getComputedStyle(document.body).color;
+  for (const s of strokes) { sigCtx.beginPath(); s.forEach(([x, y], i) => i ? sigCtx.lineTo(x * w, y * h) : sigCtx.moveTo(x * w, y * h)); if (s.length === 1) sigCtx.lineTo(s[0][0] * w + .5, s[0][1] * h); sigCtx.stroke(); } }
+function setupSig() {
+  strokes = []; const c = $('sig'); let down = false;
+  const pt = e => { const r = c.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); strokes.push([pt(e)]); redraw(); $('signBtn').disabled = false; };
+  c.onpointermove = e => { if (down) { strokes[strokes.length - 1].push(pt(e)); redraw(); } };
+  c.onpointerup = c.onpointercancel = () => { down = false; };
+  $('clear').onclick = () => { strokes = []; redraw(); $('signBtn').disabled = true; };
+  $('signBtn').onclick = async () => {
+    $('signBtn').disabled = true; $('signMsg').textContent = '';
+    // same coordinate space as the device pad: 480 px wide, 5:2 box
+    const body = { strokes: strokes.map(s => s.map(([x, y]) => [Math.round(x * 479), Math.round(y * 191)])) };
+    const r = await fetch(base + '/sign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (!r || !r.ok) { $('signMsg').textContent = r ? (await r.json().catch(() => ({}))).detail || 'Could not sign. Try again.' : 'No connection. Try again.'; $('signBtn').disabled = false; return; }
+    poll();
+  };
+  requestAnimationFrame(sizeSig);
+}
+addEventListener('resize', sizeSig);
+
+/* photo from phone: downscale to <= 1600 px JPEG so it fits the 2 MB limit */
+$('kind').onchange = () => { $('kind').dataset.touched = '1'; };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; $('photoMsg').textContent = 'Uploading…'; $('photoMsg').className = 'empty';
+  try {
+    const img = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+    const r = await fetch(`${base}/photo?kind=${encodeURIComponent($('kind').value)}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Upload failed');
+    $('photoMsg').textContent = 'Saved.'; $('photoMsg').className = 'ok'; delete $('kind').dataset.touched; poll();
+  } catch (err) { $('photoMsg').textContent = err.message || 'Upload failed. Try again.'; $('photoMsg').className = 'err'; }
+  e.target.value = '';
+};
+
+/* parts */
+async function searchParts(q) {
+  const r = await fetch(`${base}/parts?q=${encodeURIComponent(q)}`).catch(() => null); if (!r || !r.ok) return;
+  const list = await r.json();
+  $('partsList').innerHTML = list.length ? list.map(p => `<li><div><div>${esc(p.name)}</div><div class="sku">${esc(p.sku)}${p.brand ? ' · ' + esc(p.brand) : ''}</div></div><div><div class="price">${rm(p.price_rm)}</div><div class="stock">${p.stock > 0 ? p.stock + ' in stock' : 'out of stock'}</div></div></li>`).join('')
+    : '<li class="empty">No matching parts.</li>';
+}
+$('partsForm').onsubmit = e => { e.preventDefault(); searchParts($('q').value); };
+
+show(); poll();
+setInterval(() => { if (!document.hidden) poll(); }, 2000);
+})();
+</script>
+</body>
+</html>
