@@ -39,5 +39,5 @@ async def _ask(p: dict, data: str, prompt: str, max_tokens: int) -> str:
             r = await client.post(p["url"], json=body, headers={"Authorization": f"Bearer {p['api_key']}"})
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"].strip()
-    except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
+    except (httpx.HTTPError, KeyError, IndexError, ValueError, AttributeError) as e:  # AttributeError: content None
         raise VisionError(str(e)) from e

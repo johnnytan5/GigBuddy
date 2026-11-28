@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from pathlib import Path
 
@@ -104,3 +105,29 @@ def save_phone(device_id: str, jpeg: bytes, kind: str, note: str = "") -> str:
 def for_job(job_id: int) -> list:
     return get_db().execute(
         "SELECT * FROM photos WHERE job_id=? AND path IS NOT NULL ORDER BY id", (job_id,)).fetchall()
+
+
+SNAP_WAIT_S = 12
+
+
+async def snap_and_wait(device_id: str, note: str, timeout_s: float = SNAP_WAIT_S):
+    """Ask the device to shoot now (fills a pending request, else a new step photo) and wait for the upload."""
+    job = jobs.open_job(device_id)
+    db = get_db()
+    row = _pending(job["id"])
+    if row is None:
+        row = db.execute("SELECT * FROM photos WHERE ref=?", (_new(job, "step", note),)).fetchone()
+    _show(device_id, row, True)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    while loop.time() < deadline:
+        await asyncio.sleep(0.3)
+        done = db.execute("SELECT * FROM photos WHERE id=? AND path IS NOT NULL", (row["id"],)).fetchone()
+        if done is not None:
+            return done
+    raise TimeoutError(f"no photo from the device within {timeout_s:g} s")
+
+
+def latest(job_id: int):
+    return get_db().execute(
+        "SELECT * FROM photos WHERE job_id=? AND path IS NOT NULL ORDER BY id DESC LIMIT 1", (job_id,)).fetchone()

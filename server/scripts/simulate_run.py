@@ -26,7 +26,8 @@ SCRIPT = [
     ("Customer", "Yes, you can record."),
     ("Technician", "Take a before photo of the board. Snap."),
     ("Technician", "The LED is not lighting at all."),
-    ("Technician", "Long leg is on the ground rail."),
+    ("Technician", "Buddy, look at the LED. Is it the right way round?"),
+    ("Technician", "Okay, long leg is on the ground rail."),
     ("Technician", "Flipped it, still nothing. Oh, there's no resistor in the circuit."),
     ("Technician", "Yes, quote one 220 ohm resistor."),
     ("Technician", "Okay resistor in, LED is on now. Take an after photo, snap."),
@@ -49,8 +50,19 @@ async def main() -> None:
     http = httpx.AsyncClient(timeout=60)
     version = 0
     shot = set()
+    lock = asyncio.Lock()
 
     async def device_tick() -> None:
+        async with lock:
+            await _device_tick()
+
+    async def device_loop() -> None:
+        """Like the real device: poll the screen in the background (needed while look_at_photo waits)."""
+        while True:
+            await device_tick()
+            await asyncio.sleep(0.5)
+
+    async def _device_tick() -> None:
         """Act like the device: react to whatever the server just put on the screen."""
         nonlocal version
         r = await http.get(f"{base}/device/{D}/screen", params={"since": version}, headers=dev)
@@ -88,6 +100,7 @@ async def main() -> None:
     async with Client(transport) as mcp:
         defs = [{"type": "function", "function": {"name": t.name, "description": t.description or "",
                                                   "parameters": t.input_schema}} for t in await mcp.list_tools()]
+        poller = asyncio.create_task(device_loop())
         history = [{"role": "assistant", "content": convoai.GREETING}]
         say("Buddy", convoai.GREETING)
 
@@ -121,6 +134,7 @@ async def main() -> None:
                     history.append({"role": "tool", "tool_call_id": c["id"], "content": text})
                     await device_tick()
             await device_tick()
+        poller.cancel()
     await http.aclose()
     say("done", f"total {time.monotonic() - t0:.0f}s of model + tool time")
 

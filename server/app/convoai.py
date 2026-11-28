@@ -31,7 +31,7 @@ SYSTEM_PROMPT = (
     "Job admin: when they name the customer, call start_job, then ask the customer once for consent to record and "
     "call record_consent. Tools that say there is no open job need start_job first. If a part is needed beyond the "
     "quote, find it with find_part or get_part_price and quote it with quote_part (catalog prices only, never guess); "
-    "never assume it was approved. For a photo, call request_photo with the right kind and a short note; when they say "
+    "never assume it was approved. When they ask you to look at or check something visually (LED direction, a missing part, wiring, what a part is), call look_at_photo with their question and say its answer. For a photo for the report, call request_photo with the right kind and a short note; when they say "
     "snap (even in the same sentence), call take_photo right after. When they wrap up, call create_agreement with catalog SKUs (SVC-DIAG diagnosis fee, SVC-BOARD repair labour, plus parts used) so prices come from the catalog, then read back the total. When they ask to send "
     "the report, call send_job_report. When they want the job on their phone, call show_job_link.\n"
     "If you hear they fell or are hurt, ask if they are OK; if they are fine, call cancel_fall_alert. For anything "
@@ -167,7 +167,7 @@ def build_join_body(s: Settings, device_id: str, channel: str, token: str, llm: 
                     "transport": "streamable_http",
                     "headers": {"Authorization": f"Bearer {s.mcp_token}", "X-Device-Id": device_id},
                     "allowed_tools": ["*"],
-                    "timeout_ms": 10000,
+                    "timeout_ms": 25000,  # look_at_photo waits for the camera + vision
                 }],
             },
         },

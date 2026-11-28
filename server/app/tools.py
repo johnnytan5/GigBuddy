@@ -185,6 +185,35 @@ def get_part_price(part: str) -> str:
     return _fmt(p) if p else f"No part matching '{part}'. Try find_part."
 
 
+LOOK_PROMPT = (
+    "This photo is from a camera clipped to a technician repairing the low-voltage control circuit of a Coway water "
+    "dispenser, built on a breadboard (LEDs, resistors, a valve servo, jumper wires). Answer the technician's "
+    "question in ONE short spoken sentence, concrete about which leg, row or wire. If the photo is too blurry or the "
+    "thing is not visible, say so and say where to point the camera. Question: {q}"
+)
+
+
+@mcp.tool
+async def look_at_photo(question: str, new_photo: bool = True) -> str:
+    """Look with the camera and answer a visual question, e.g. 'is the LED the right way round?', 'is a resistor
+    fitted?', 'does the wiring look right?', 'what part is this?'. new_photo=True takes a fresh photo now (takes a
+    few seconds); False uses the latest photo. Say the answer in one sentence."""
+    try:
+        job = jobs.open_job(device())
+        row = await photos.snap_and_wait(device(), f"check: {question}"[:96]) if new_photo else photos.latest(job["id"])
+        if row is None:
+            return "No photo yet. Call look_at_photo with new_photo true."
+        answer = await vision.ask(row["path"], LOOK_PROMPT.format(q=question))
+    except jobs.NoOpenJob:
+        return jobs.NO_JOB
+    except TimeoutError:
+        return "The camera did not send a photo. Ask them to tap Snap or check the camera module."
+    except vision.VisionError:
+        return "Could not read the photo right now. Ask them to describe what they see."
+    jobs.add_event(job["id"], "vision", f"{question} -> {answer}"[:300])
+    return answer
+
+
 @mcp.tool
 async def find_part(description: str = "", use_latest_photo: bool = False) -> str:
     """Find replacement parts from the catalog by a spoken description and/or the latest job photo
