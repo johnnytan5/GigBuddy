@@ -1,5 +1,7 @@
 #include "camera.h"
 
+#include <stdlib.h>
+
 #include "driver/jpeg_encode.h"
 #include "esp_check.h"
 #include "esp_log.h"
@@ -38,6 +40,8 @@ static esp_err_t ensure_ready(void)
         err = jpeg_buf ? jpeg_new_encoder_engine(&engine, &encoder) : ESP_ERR_NO_MEM;
     }
     if (err != ESP_OK) {
+        free(jpeg_buf);
+        jpeg_buf = NULL;
         mosaico_camera_del(camera);
         camera = NULL;
         ESP_LOGE(TAG, "camera init failed: %s", esp_err_to_name(err));

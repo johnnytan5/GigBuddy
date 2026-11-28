@@ -17,6 +17,10 @@
 #include "pcm_ring.h"
 #include "sdkconfig.h"
 
+#if CONFIG_IDF_TARGET_ESP32S31 && CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP
+#error "Disable ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP for the ESP-SR vector workspace"
+#endif
+
 #define AEC_SAMPLE_RATE 16000
 #define AEC_MAX_CHUNK 512
 #define AEC_OUTPUT_CAPACITY (AEC_MAX_CHUNK * 3 * 4)

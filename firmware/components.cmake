@@ -1,0 +1,8 @@
+set(MOSAICO_BSP_ROOT "${CMAKE_CURRENT_LIST_DIR}/third_party/esp-mosaico-bsp")
+set(webrtc_components "${CMAKE_CURRENT_LIST_DIR}/third_party/esp-webrtc-solution/components")
+foreach(component esp-mosaico-bsp mosaico_module_camera mosaico_module_mgr)
+    list(APPEND EXTRA_COMPONENT_DIRS "${MOSAICO_BSP_ROOT}/components/${component}")
+endforeach()
+foreach(component esp_peer esp_webrtc av_render media_lib_utils webrtc_utils)
+    list(APPEND EXTRA_COMPONENT_DIRS "${webrtc_components}/${component}")
+endforeach()

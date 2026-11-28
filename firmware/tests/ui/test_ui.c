@@ -23,13 +23,15 @@ static app_snapshot_t test_state;
 static network_status_t test_network;
 static bool test_time_ready;
 static bool test_requested;
-static bool test_auto_start = true;
 static bool test_speaking;
 static unsigned test_volume = 70;
 static unsigned request_calls;
 static unsigned scan_calls;
 static unsigned connect_calls;
-static unsigned retry_calls;
+static unsigned input_calls;
+static gb_input_t last_input;
+static int input_version;
+static char input_id[24];
 static unsigned test_ap_count = 3;
 static button_cb_t hardware_callback;
 static void *hardware_user_data;
@@ -67,8 +69,9 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
     lv_display_flush_ready(display);
 }
 
-lv_display_t *bsp_display_start(void)
+lv_display_t *bsp_display_start_with_config(const bsp_display_config_t *config)
 {
+    assert(config->buffer_height == 8);
     lv_display_t *display = lv_display_create(480, 480);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
     lv_display_set_buffers(display, render_buffer, NULL, sizeof(render_buffer),
@@ -144,16 +147,24 @@ void app_set_status(app_phase_t phase, const char *message)
 }
 
 bool session_requested(void) { return test_requested; }
-bool session_auto_start_pending(void) { return test_auto_start; }
 void session_request(bool start)
 {
     request_calls++;
-    test_auto_start = false;
     test_requested = start;
     test_state.phase = start ? APP_STARTING : APP_STOPPING;
 }
 
-esp_err_t bot_station_retry_pairing(void) { retry_calls++; return ESP_OK; }
+bool screen_submit(gb_input_t type, int version, const char *id, char *body)
+{
+    if (!network_is_connected()) return false;
+    input_calls++;
+    last_input = type;
+    input_version = version;
+    snprintf(input_id, sizeof(input_id), "%s", id);
+    if (type == GB_SIGN) assert(body && strstr(body, "\"strokes\""));
+    free(body);
+    return true;
+}
 unsigned media_get_volume(void) { return test_volume; }
 void media_set_volume(unsigned volume) { assert(volume <= 100); test_volume = volume; }
 bool media_is_speaking(void) { return test_speaking; }
@@ -237,6 +248,113 @@ static void press_hardware(void)
     step(100);
 }
 
+static lv_indev_data_t pen;
+static void read_pen(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    data->point = pen.point;
+    data->state = pen.state;
+}
+
+static void pen_sample(lv_indev_t *indev, int x, int y, lv_indev_state_t state)
+{
+    pen.point = (lv_point_t){x, y};
+    pen.state = state;
+    lv_indev_read(indev);
+}
+
+static void test_job_views(void)
+{
+    screen_view_t view = {.kind = VIEW_STEP, .version = 7, .n = 3, .total = 8,
+                          .title = "Open the unit", .detail = "Remove the front cover and filters. Set screws aside."};
+    ui_job_show(&view);
+    snapshot("step");
+    assert(visible(job_page));
+    lv_obj_send_event(find_button(job_page, "Home"), LV_EVENT_CLICKED, NULL);
+    assert(!visible(job_page) && visible(job_reopen));
+    lv_obj_send_event(job_reopen, LV_EVENT_CLICKED, NULL);
+    assert(visible(job_page));
+
+    view = (screen_view_t){.kind = VIEW_APPROVAL, .version = 8, .id = "ap_12",
+                           .item = "One extra can of refrigerant", .price_rm = 120.0};
+    ui_job_show(&view);
+    snapshot("approval");
+    lv_obj_send_event(job_primary, LV_EVENT_CLICKED, NULL);
+    lv_obj_send_event(job_secondary, LV_EVENT_CLICKED, NULL);
+    assert(input_calls == 1 && last_input == GB_APPROVE && input_version == 8 && !strcmp(input_id, "ap_12"));
+    ui_job_show(&view);
+    assert(lv_obj_has_state(job_primary, LV_STATE_DISABLED));
+    ui_job_result(8, false, "");
+    lv_obj_send_event(job_secondary, LV_EVENT_CLICKED, NULL);
+    assert(input_calls == 2 && last_input == GB_REJECT);
+
+    view = (screen_view_t){.kind = VIEW_AGREEMENT, .version = 9, .id = "ag_4", .total_rm = 270.0,
+                           .line_count = 2, .lines = {"Aircond service RM150.00", "Refrigerant RM120.00"}};
+    ui_job_show(&view);
+    ui_job_result(8, true, "");
+    snapshot("agreement");
+    lv_obj_send_event(find_button(job_page, "Add signature"), LV_EVENT_CLICKED, NULL);
+    assert(lv_obj_has_state(job_primary, LV_STATE_DISABLED));
+    assert(signature_add(&signature, 123, 249, true));
+    assert(signature_add(&signature, 135, 218, false));
+    lv_obj_send_event(job_secondary, LV_EVENT_CLICKED, NULL);
+    assert(!signature.count && lv_obj_has_state(job_primary, LV_STATE_DISABLED));
+    lv_indev_t *indev = lv_indev_create();
+    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(indev, read_pen);
+    lv_indev_set_mode(indev, LV_INDEV_MODE_EVENT);
+    const lv_point_t points[] = {{139,245}, {172,196}, {160,259}, {191,224}, {206,252}, {277,241}};
+    for (size_t i = 0; i < sizeof(points)/sizeof(points[0]); ++i)
+        pen_sample(indev, points[i].x, points[i].y, LV_INDEV_STATE_PRESSED);
+    pen_sample(indev, 277, 241, LV_INDEV_STATE_RELEASED);
+    assert(signature.count == 6 && signature.has_ink && !lv_obj_has_state(job_primary, LV_STATE_DISABLED));
+    lv_indev_delete(indev);
+    snapshot("signature");
+    lv_obj_send_event(job_primary, LV_EVENT_CLICKED, NULL);
+    assert(input_calls == 3 && last_input == GB_SIGN && !strcmp(input_id, "ag_4"));
+    ui_job_result(9, false, "");
+    assert(signature.count == 6 && !lv_obj_has_state(job_primary, LV_STATE_DISABLED));
+    lv_obj_send_event(job_primary, LV_EVENT_CLICKED, NULL);
+    ui_job_result(9, true, "https://gb.example/a/example.pdf");
+    assert(job_view.kind == VIEW_QR);
+    snapshot("qr");
+
+    ui_fall_detected(false);
+    assert(visible(fall_notice) && !awaiting_alert);
+    lv_obj_send_event(fall_button, LV_EVENT_CLICKED, NULL);
+    assert(!fall_notice);
+    ui_fall_detected(true);
+    lv_obj_send_event(fall_button, LV_EVENT_CLICKED, NULL);
+    assert(early_fall_ok);
+    view = (screen_view_t){.kind = VIEW_ALERT, .version = 11, .seconds = 15, .text = "Are you OK?"};
+    ui_job_show(&view);
+    assert(!fall_notice && job_locked && last_input == GB_FALL_OK);
+    view.version++;
+    ui_job_show(&view);
+    snapshot("alert");
+    lv_obj_send_event(job_primary, LV_EVENT_CLICKED, NULL);
+    assert(last_input == GB_FALL_OK && input_version == 12);
+    ui_job_show(&(screen_view_t){.kind = VIEW_IDLE, .version = 13});
+    assert(!visible(job_page) && !visible(job_reopen));
+    lv_obj_send_event(find_button(lv_screen_active(), "Buddy"), LV_EVENT_CLICKED, NULL);
+    step(100);
+    assert(visible(full_buddy));
+    view = (screen_view_t){.kind = VIEW_PHOTO, .version = 14, .id = "ph_7", .photo_kind = "before"};
+    ui_job_show(&view);
+    assert(!visible(full_buddy) && visible(job_page) && !job_locked);
+    lv_obj_send_event(job_primary, LV_EVENT_CLICKED, NULL);
+    assert(job_locked && last_input == GB_PHOTO && !strcmp(input_id, "ph_7"));
+    ui_job_result(view.version, false, "");
+    assert(!job_locked);
+    ++view.version;
+    view.capture = true;
+    unsigned before = input_calls;
+    ui_job_show(&view);
+    ui_job_show(&view);
+    assert(input_calls == before + 1 && last_input == GB_PHOTO);
+    ui_job_show(&(screen_view_t){.kind = VIEW_IDLE, .version = 16});
+}
+
 int main(int argc, char **argv)
 {
     test_button_unavailable = argc > 1 && !strcmp(argv[1], "--button-unavailable");
@@ -269,35 +387,35 @@ int main(int argc, char **argv)
     test_time_ready = true;
     /* 2026-10-29 06:08:32 UTC -> 14:08:32 Beijing. */
     test_time = 1793254112;
-    test_state.phase = APP_WAITING_FOR_BINDING;
-    strcpy(test_state.pair_code, "682419");
+    test_state.phase = APP_NEEDS_CONFIG;
+    strcpy(test_state.message, "Configure GigBuddy HTTPS URL, device ID and key.");
+    step(100);
+    assert(!visible(action) && !strcmp(lv_label_get_text(conversation_status_label), "Setup needed"));
+    test_state.phase = APP_IDLE;
     step(100);
     assert(!strcmp(lv_label_get_text(clock_label), "14:08"));
-    assert(!strcmp(lv_label_get_text(seconds_label), "32"));
+    assert(!visible(duration_label));
     assert(!strcmp(lv_label_get_text(date_label), "Thu, 29 Oct 2026"));
-    assert(visible(pair_code_label) && !visible(action));
-    assert(!strcmp(lv_label_get_text(pair_code_label), "682419"));
-    snapshot("pairing");
-    press_hardware();
+    assert(!visible(network_prompt) && visible(action));
+    assert(!lv_obj_has_state(action, LV_STATE_DISABLED));
     assert(!request_calls);
-
-    test_state.pair_code[0] = 0;
-    test_state.pairing_ready = true;
-    test_state.phase = APP_PAIRED;
+    snapshot("ready");
+    lv_obj_send_event(conversation_indicator, LV_EVENT_CLICKED, NULL);
+    assert(test_requested && request_calls == 1);
     step(100);
-    assert(lv_obj_has_state(action, LV_STATE_DISABLED));
-    assert(!strcmp(lv_label_get_text(action_label), "Connecting..."));
-    press_hardware();
-    assert(!request_calls);
+    assert(!lv_obj_has_state(action, LV_STATE_DISABLED));
+    assert(!strcmp(lv_label_get_text(action_label), "Cancel"));
     snapshot("connecting");
 
-    test_auto_start = false;
     test_requested = true;
     test_state.phase = APP_RUNNING;
+    strcpy(test_state.agent_state, "silent");
+    step(100);
+    assert(buddy_state == BUDDY_IDLE);
     strcpy(test_state.agent_state, "listening");
     strcpy(test_state.message, "Conversation connected");
     step(100);
-    assert(bulb_state == BULB_LISTENING && bulb_color == COLOR_GREEN);
+    assert(buddy_state == BUDDY_LISTENING && buddy_color == COLOR_GREEN);
     assert(!lv_obj_has_state(action, LV_STATE_DISABLED));
     lv_area_t bounds;
     lv_obj_get_coords(conversation_indicator, &bounds);
@@ -305,7 +423,7 @@ int main(int argc, char **argv)
     assert(bounds.y1 + bounds.y2 + 1 == 480);
     assert(lv_obj_get_y(action) > bounds.y2);
     step(125000);
-    assert(!strcmp(lv_label_get_text(duration_label), "02:05"));
+    assert(visible(duration_label) && !strcmp(lv_label_get_text(duration_label), "02:05"));
     snapshot("listening");
 
     lv_obj_send_event(brightness_button, LV_EVENT_CLICKED, NULL);
@@ -330,7 +448,7 @@ int main(int argc, char **argv)
     brightness_failed = false;
     lv_obj_send_event(find_button(brightness_sheet, "Balanced"), LV_EVENT_CLICKED, NULL);
     assert(test_power.brightness == 70);
-    assert(test_volume == 70 && request_calls == 0);
+    assert(test_volume == 70 && request_calls == 1);
     snapshot("brightness");
     lv_obj_send_event(find_button(brightness_sheet, "Done"), LV_EVENT_CLICKED, NULL);
     assert(!visible(brightness_sheet));
@@ -368,23 +486,23 @@ int main(int argc, char **argv)
 
     strcpy(test_state.agent_state, "thinking");
     step(100);
-    assert(bulb_color == COLOR_YELLOW);
-    assert(visible(conversation_hint));
+    assert(buddy_color == COLOR_YELLOW);
+    assert(!visible(conversation_hint));
     snapshot("thinking");
     strcpy(test_state.agent_state, "speaking");
     step(100);
-    assert(bulb_color == COLOR_ORANGE);
+    assert(buddy_color == COLOR_ORANGE);
     assert(!strcmp(lv_label_get_text(conversation_status_label), "Speaking"));
     assert(!visible(conversation_hint));
     snapshot("speaking");
     strcpy(test_state.agent_state, "listening");
     test_speaking = true;
     step(100);
-    assert(bulb_state == BULB_SPEAKING);
+    assert(buddy_state == BUDDY_SPEAKING);
     assert(!visible(conversation_hint));
     test_speaking = false;
 
-    lv_obj_send_event(conversation_indicator, LV_EVENT_CLICKED, NULL);
+    lv_obj_send_event(details_button, LV_EVENT_CLICKED, NULL);
     assert(visible(details_page));
     strcpy(test_state.user_transcript, "What can we build together today?");
     strcpy(test_state.assistant_transcript, "Let's turn your next idea into something real.");
@@ -411,26 +529,29 @@ int main(int argc, char **argv)
 
     lv_obj_send_event(brightness_button, LV_EVENT_CLICKED, NULL);
     press_hardware();
-    assert(!test_requested && test_state.phase == APP_STOPPING && request_calls == 1);
+    assert(!test_requested && test_state.phase == APP_STOPPING && request_calls == 2);
     assert(visible(brightness_sheet));
     close_brightness(NULL);
     press_hardware();
-    assert(request_calls == 1);
+    assert(request_calls == 2);
     test_state.phase = APP_IDLE;
     snapshot("stopped");
     press_hardware();
-    assert(test_requested && test_state.phase == APP_STARTING && request_calls == 2);
+    assert(test_requested && test_state.phase == APP_STARTING && request_calls == 3);
     press_hardware();
-    assert(request_calls == 2);
+    assert(!test_requested && test_state.phase == APP_STOPPING && request_calls == 4);
+    test_state.phase = APP_IDLE;
+    press_hardware();
+    assert(test_requested && request_calls == 5);
     test_state.phase = APP_RUNNING;
     lv_obj_send_event(action, LV_EVENT_CLICKED, NULL);
-    assert(!test_requested && request_calls == 3);
+    assert(!test_requested && request_calls == 6);
     test_state.phase = APP_ERROR;
     strcpy(test_state.message, "Connection failed. Press Retry to reconnect.");
     snapshot("error");
-    assert(bulb_color == COLOR_RED);
+    assert(buddy_color == COLOR_RED);
     lv_obj_send_event(action, LV_EVENT_CLICKED, NULL);
-    assert(test_requested && request_calls == 4);
+    assert(test_requested && request_calls == 7);
 
     test_state.phase = APP_RUNNING;
     test_network.scan_generation++;
@@ -483,10 +604,7 @@ int main(int argc, char **argv)
     assert(connect_calls == 2 && !visible(password_page));
     test_network.connection = NETWORK_CONNECTED;
     step(100);
-    test_state.pairing_ready = false;
-    test_state.phase = APP_ERROR;
-    press_hardware();
-    assert(retry_calls == 1);
+    test_job_views();
 
     test_time = 1793289600; /* 2026-10-29 16:00:00 UTC -> next day in Beijing. */
     step(100);
@@ -494,7 +612,6 @@ int main(int argc, char **argv)
     assert(!strcmp(lv_label_get_text(date_label), "Fri, 30 Oct 2026"));
 
     /* Refresh for several minutes, including every animated color. */
-    test_state.pairing_ready = true;
     test_state.phase = APP_RUNNING;
     for (unsigned i = 0; i < 2400; ++i) {
         strcpy(test_state.agent_state, i % 2 ? "thinking" : "speaking");
@@ -503,7 +620,7 @@ int main(int argc, char **argv)
     }
     lv_mem_monitor_t memory;
     lv_mem_monitor(&memory);
-    printf("PASS: real LVGL rendering, pairing/auto-start, centered bulb/colors, screen/AI button, "
+    printf("PASS: real LVGL rendering, manual session start, job screens, avatar, screen/AI button, "
            "volume/brightness, battery states, Wi-Fi/password flow, messages and long rendering loop.\n");
     printf("LVGL pool: %zu bytes free of %zu (peak used %zu).\n",
            memory.free_size, memory.total_size, memory.max_used);

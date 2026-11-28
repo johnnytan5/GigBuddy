@@ -173,6 +173,9 @@ esp_err_t media_init(void)
 
 esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t *provider)
 {
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    if (source == MEDIA_SOURCE_USB_SPEAKER) return ESP_ERR_NOT_SUPPORTED;
+#endif
     if (source < 0 || source >= MEDIA_SOURCE_COUNT || !provider ||
         !speaker || !microphone || captures[source] || players[source]) {
         return ESP_ERR_INVALID_STATE;
@@ -254,8 +257,10 @@ void media_set_enabled(media_source_t source, bool allow)
         return;
     }
     atomic_store(&enabled[source], allow);
+#ifndef CONFIG_ESP_IRIS_TRANSPORT_USB
     usb_audio_set_forwarding(atomic_load(&enabled[MEDIA_SOURCE_USB_SPEAKER]),
                              atomic_load(&enabled[MEDIA_SOURCE_ONBOARD_MIC]));
+#endif
 }
 
 void media_set_volume(unsigned value)

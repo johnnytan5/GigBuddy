@@ -70,11 +70,15 @@ def patch_bsp_dac_reference():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install-idf", action="store_true")
+    parser.add_argument("--idea", action="store_true", help="Fetch the official Mosaico IDEA packager")
     args = parser.parse_args()
     for dependency in DEPENDENCIES:
         checkout(dependency)
     patch_render_codec_requirement()
     patch_bsp_dac_reference()
+    if args.idea:
+        checkout((".tools/mosaico-utils", "https://github.com/esp-mosaico/esp-mosaico-utils.git",
+                  "f58f4f9e5363f908b17a8e1ea8fdf4dd77561ef1"))
     if args.install_idf:
         checkout(IDF)
         run("git", "-C", str(ROOT / IDF[0]), "submodule", "update", "--init", "--recursive",

@@ -10,6 +10,7 @@
 #include "media.h"
 #include "network.h"
 #include "settings.h"
+#include "session.h"
 #include "stream_messages.h"
 #include "webrtc.h"
 
@@ -32,11 +33,12 @@ static int webrtc_event_handler(esp_webrtc_event_t *event, void *ctx)
             ESP_LOGI(TAG, "WebRTC ICE pair selected");
             break;
         case ESP_WEBRTC_EVENT_CONNECTED:
+            if (!session_requested()) break;
             connected = true;
             restart_required = false;
             connect_started_us = 0;
             media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, true);
-            app_set_status(APP_RUNNING, "MyBot is listening");
+            app_set_status(APP_RUNNING, "GigBuddy is listening");
             ESP_LOGI(TAG, "WebRTC connected; Opus uplink and downlink enabled");
             break;
         case ESP_WEBRTC_EVENT_CONNECT_FAILED:
@@ -182,6 +184,7 @@ int stop_webrtc(void)
     if (webrtc != NULL) {
         esp_webrtc_handle_t handle = webrtc;
         webrtc = NULL;
+        media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
         ESP_LOGI(TAG, "Closing WebRTC session");
         esp_webrtc_close(handle);
     }

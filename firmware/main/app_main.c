@@ -1,5 +1,6 @@
 #include "app_state.h"
-#include "bot_station.h"
+#include "screen_poll.h"
+#include "fall_monitor.h"
 #include "device_power.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -8,10 +9,12 @@
 #include "nvs_flash.h"
 #include "session.h"
 #include "ui.h"
-#include "imu.h"
-#include "screen_poll.h"
 #include "usb_audio.h"
 #include "usb_console.h"
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+#include "esp_iris.h"
+#include "iris_ota_support.h"
+#endif
 
 static void log_heap(const char *stage)
 {
@@ -24,13 +27,20 @@ static void log_heap(const char *stage)
 
 void app_main(void)
 {
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_iris_boot_probe());
+#else
     usb_console_init();
+#endif
     esp_err_t result = nvs_flash_init();
     if (result != ESP_OK) {
         ESP_LOGE("APP", "NVS init failed (%s); existing NVS was not erased", esp_err_to_name(result));
         return;
     }
 
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    iris_ota_support_start();
+#endif
     log_heap("Startup heap");
     bool degraded = false;
     result = ui_init();
@@ -45,11 +55,13 @@ void app_main(void)
         ESP_LOGE("APP", "Media/AEC initialization failed: %s", esp_err_to_name(result));
         degraded = true;
     }
+#ifndef CONFIG_ESP_IRIS_TRANSPORT_USB
     result = usb_audio_init();
     if (result != ESP_OK) {
         ESP_LOGE("APP", "USB audio initialization failed: %s", esp_err_to_name(result));
         degraded = true;
     }
+#endif
 
     /* Hardware DMA resources are initialized before Wi-Fi's RX/TX buffers.
      * A module failure still allows Wi-Fi provisioning to start. */
@@ -70,30 +82,33 @@ void app_main(void)
         }
     }
 
-    /* GigBuddy: our server starts the ConvoAI agent, so Bot Station pairing is skipped.
-     * ponytail: bot_station.c stays compiled but unused; delete after the demo. */
-    bool bot_station_ready = true;
-    app_set_pairing_ready(true);
-    app_set_status(APP_IDLE, "Ready");
-    screen_poll_start();
-    imu_start();
-    if (bot_station_ready) {
+    if (network_ready) {
         result = session_init();
         if (result != ESP_OK) {
-            ESP_LOGE("APP", "MyBot session initialization failed: %s", esp_err_to_name(result));
-            app_set_status(APP_ERROR, "MyBot session initialization failed");
+            ESP_LOGE("APP", "Session task unavailable: %s", esp_err_to_name(result));
+            app_set_status(APP_ERROR, "Session task unavailable");
             degraded = true;
         }
     }
     if (display_ready) {
+        result = screen_poll_start();
+        if (result != ESP_OK) {
+            ESP_LOGE("APP", "Job screen task unavailable: %s", esp_err_to_name(result));
+            degraded = true;
+        }
+        result = fall_monitor_start();
+        if (result != ESP_OK) {
+            ESP_LOGW("APP", "Fall monitor unavailable: %s", esp_err_to_name(result));
+        }
         result = device_power_init();
         if (result != ESP_OK) {
             ESP_LOGW("APP", "Power status monitor unavailable: %s", esp_err_to_name(result));
         }
     }
     log_heap("Startup complete heap");
+#ifdef CONFIG_ESP_IRIS_TRANSPORT_USB
+    if (!degraded) ESP_ERROR_CHECK_WITHOUT_ABORT(esp_iris_mark_healthy());
+#endif
 
-    if (degraded && network_ready && !bot_station_ready) {
-        app_set_status(APP_ERROR, "Wi-Fi is ready; check UART for a module error");
-    }
+    if (degraded) ESP_LOGW("APP", "One or more modules failed to initialize");
 }

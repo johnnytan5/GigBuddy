@@ -1,16 +1,35 @@
-# Mosaico MyBot demo
+# GigBuddy firmware for ESP-Mosaico
 
-ESP-IDF firmware that runs the Agora MyBot Device API flow on Mosaico ESP32-S31.
-The application issues a pairing code, waits for Bot Station binding, starts the
-assigned conversation, and joins the returned RTC channel through duplex WHIP.
-Mosaico's ES8311 microphone is the mono uplink source. The ES8311 speaker plays
-the downlink. ESP-SR full-duplex software AEC runs at 16 kHz using the codec's
-DAC reference captured synchronously with the microphone.
+The AI button or a tap on Buddy starts a technician visit through GigBuddy's device API. The ESP32-S31 joins the assigned Agora channel over duplex WHIP. The server starts the cloud voice agent and gives it access to the job tools over MCP. The board handles microphone and speaker audio, the touch screen, signatures and the BMI270 fall check.
 
-This repository is a source-only snapshot of development commit
-`f97c0421f3178a4a6a39b0bf6787c6123e7dd60b`. It retains the v3 touchscreen layout
-and current application behavior. See [SOURCE.md](SOURCE.md) for provenance
-and [VERSIONING.md](VERSIONING.md) for the public repository's version scheme.
+This firmware builds on the Mosaico MyBot audio stack. [Upstream provenance](SOURCE.md) · [Third-party components](THIRD_PARTY.md)
+
+## Run GigBuddy as a Mosaico IDEA
+
+Keep the board in Vibe Mode for installation. The IDEA builds the technician app from `main/` and embeds its LVGL screens in the application image. It uses the onboard ES8311 microphone and speaker for Agora. USB is reserved for the Mosaico installer and diagnostics while the IDEA runs. [Official IDEA development guide](https://mosaico.ai/en/guide/develop)
+
+From `firmware/`, prepare the MyBot dependencies, the official Mosaico packaging tools and their Python environment.
+
+```sh
+python3 scripts/bootstrap.py --install-idf --idea
+python3 -m venv .tools/idea-python
+.tools/idea-python/bin/python -m pip install -r .tools/mosaico-utils/ESP-Iris/components/esp_iris/tools/requirements.lock
+bash scripts/idf.sh --idea system-update-bundle
+.tools/idea-python/bin/python idea/check_bundle.py
+```
+
+The resulting file is `idea/build/GigBuddy-system-update.irisfw`. This build excludes `sdkconfig.local`. The dashboard, Wi-Fi setup and local hardware can start without cloud credentials. For live visits, fill in the private settings listed below and run `bash scripts/idf.sh --idea --private system-update-bundle`. That package lives in `idea/build-private/` and contains device credentials. Keep it local.
+
+Install the chosen bundle over USB with the official project tool. The example installs the credential-free build.
+
+```sh
+python3 .tools/mosaico-utils/mosaico-tools/mosaico.py iris system-update --bundle idea/build/GigBuddy-system-update.irisfw
+python3 .tools/mosaico-utils/mosaico-tools/mosaico.py iris device-status --inventory
+```
+
+After reboot the device should identify as `GigBuddy`, version `0.1.0`, in application mode. This is a local installation. The six-digit download codes on the Mosaico site belong to IDEA Center listings.
+
+On the factory Hello + Vibe Mode 0.4.1 image, the installer can commit the larger app slot and then report `ESP_ERR_OTA_VALIDATE_FAILED` because it still has the old slot size in memory. If this occurs, check the installer log for “partition table committed and verified” and the image-length error. Compare the live partition-table hash with the verified bundle. When they match, restart using `mosaico.py iris restart` and check the application identity and health before considering another transfer.
 
 ## Download the build environment
 
@@ -33,11 +52,10 @@ If Xcode Command Line Tools are not already installed:
 xcode-select --install
 ```
 
-Clone and download the pinned environment:
+From the GigBuddy repository root, install the pinned environment for this application.
 
 ```sh
-git clone https://github.com/qiuyanli1990/mosaico-BotStation.git
-cd mosaico-BotStation
+cd firmware
 python3 scripts/bootstrap.py --install-idf
 ```
 
@@ -77,20 +95,25 @@ Python environments and build directories contain paths to their own clone.
 
 ## Configure and build
 
-The Agora App ID and its matching App Certificate sign the local WHIP JWT.
-The RTC token returned by Bot Station is not used for that authentication.
-Create your own local settings from the placeholder-only template:
+You can build the firmware and run the host tests before the backend is deployed. An unconfigured image supports local hardware functions and shows which voice settings are missing when you press AI.
+
+Once the service is available, create the private settings file if it does not already exist.
 
 ```sh
-cp sdkconfig.local.example sdkconfig.local
+test -f sdkconfig.local || install -m 600 sdkconfig.local.example sdkconfig.local
 ```
 
-The default Device API is `https://botstation.agora.io/api`; the default hardware
-model is `mosaico`. Access to Bot Station and its cloud conversation services is
-required. Wi-Fi credentials are optional; configure them on the touchscreen
-instead. `sdkconfig.local` accepts only `CONFIG_MYBOT_*` settings and is reapplied
-on subsequent builds. Keep it, generated `sdkconfig`, and firmware images
-containing credentials out of Git.
+| Firmware setting | Where its value comes from |
+| --- | --- |
+| `CONFIG_GIGBUDDY_API_BASE` | The deployed GigBuddy HTTPS base URL with a publicly trusted certificate. The firmware appends `/device/{id}` and the route. |
+| `CONFIG_GIGBUDDY_DEVICE_ID` | A unique, stable device name, such as `mosaico-01`. The server uses it to route job screens and MCP tools. Use letters, digits, underscores or hyphens. |
+| `CONFIG_GIGBUDDY_DEVICE_KEY` | Same value as the server's `DEVICE_KEY`. Sent only to the device API as `X-Device-Key`. |
+| `CONFIG_MYBOT_APP_ID`, `CONFIG_MYBOT_APP_CERT` | The server's `AGORA_APP_ID` and matching `AGORA_APP_CERT`, each 32 hex characters. The board checks the App ID from session start and signs its WHIP JWT locally. |
+| `CONFIG_MYBOT_WHIP_BASE_URL` | The Agora duplex WHIP gateway for the project. The template contains the upstream AP gateway. |
+
+Set **`ENABLE_STRING_UID=true`** in the server environment for this firmware. The WHIP URL uses `stringuid`. The current server subscribes agent `1000` to device `1001` in its newly assigned channel. The device uses the channel and UIDs from each start response. The LLM provider key, MCP token and Agora REST credentials belong on the server. [Agent configuration](../server/app/convoai.py) · [Agora UID types](https://docs.agora.io/en/api-reference/faq/integration/string_uid)
+
+Wi-Fi can be provisioned on the touch screen. The build wrapper reapplies `sdkconfig.local` when building. Rebuild after changing these values and keep private settings, build directories and credentialed binaries out of Git.
 
 Configure the preview target and build through the project wrapper:
 
@@ -112,7 +135,7 @@ download mode and select the actual download-mode serial port for an
 application-only update:
 
 ```sh
-bash scripts/idf.sh -p /dev/cu.usbmodemDOWNLOAD flash
+bash scripts/idf.sh -p /dev/cu.usbmodemDOWNLOAD app-flash
 ```
 
 Find the newly enumerated runtime CDC port after boot:
@@ -127,101 +150,39 @@ Ctrl+]. Use a data-capable cable on the board's USB connector.
 
 ## Run the tests
 
-After configuration has downloaded the managed components:
+After the managed components are present, run the firmware and UI checks from this directory.
 
 ```sh
+bash tests/host/run_gigbuddy_tests.sh
 bash tests/host/run_aec_tests.sh
 bash tests/ui/run_ui_tests.sh
 ```
 
-The AEC suite runs the production capture/routing code under ASan/UBSan with
-mocked hardware and DSP services. The UI suite runs the actual LVGL renderer,
-production UI callbacks and power service with fixtures. It covers navigation,
-Wi-Fi, pairing, conversation controls, physical-button fallback, brightness
-and battery handling; previews go to `build-ui-host/previews/`.
-Acoustic AEC quality, real battery behavior and live Bot Station connectivity
-still require board and account validation.
+The host suites exercise the session lifecycle, authenticated device requests, screen parsing, signature strokes, fall traces, audio routing, and the production LVGL touch callbacks. The renderer writes the device screens to `build-ui-host/previews/`. If Apple's AddressSanitizer stalls during process startup, run the host suites with UndefinedBehaviorSanitizer.
 
-## Pair and run
+```sh
+SANITIZERS=undefined bash tests/host/run_aec_tests.sh
+cmake -S tests/ui -B build-ui-host -DUI_SANITIZERS=undefined
+UBSAN_OPTIONS=halt_on_error=1 bash tests/ui/run_ui_tests.sh
+```
 
-1. Boot the device and connect it to Wi-Fi using the touchscreen if needed.
-   Wi-Fi setup closes automatically after the device gets an IP address. If a
-   saved Wi-Fi connection fails, the setup screen opens so you can select a network.
-2. For an unpaired device, the screen displays the large, centered six-digit
-   MyBot pairing code. Claim the device in Bot Station. A saved binding is verified
-   and reused without requesting another code.
-3. Once binding is confirmed, the app automatically starts the Bot Station
-   conversation, signs a short-lived WHIP JWT, and joins the assigned RTC channel.
-   A centered bulb indicates the conversation state: connecting, listening,
-   thinking, or speaking. During automatic startup the control shows
-   **Connecting...** instead of offering to start again.
-4. A compact **Stop** button above the volume slider closes RTC and stops the
-   Bot Station session. It stays stopped until you press **Start** again. If
-   startup fails, press **Retry**. Each boot automatically starts once after
-   binding is confirmed; the button is hidden during pairing.
+## Run a visit
 
-The v3 home dashboard shows the time, seconds and date in Beijing time (UTC+8),
-plus Wi-Fi status and the network name. Tap the Wi-Fi badge to open setup.
-The dashboard and setup pages share a playful cream/peach theme with little
-clouds, polka dots and rounded pastel controls. The smiling bulb stays at the
-center of the 480 x 480 display: green for listening, yellow for thinking,
-orange for speaking, red for conversation errors, teal while connecting and a
-muted neutral while stopped. Small sparkles move during connection, thinking
-and speaking. The session timer measures connected time.
+1. Connect the Mosaico to Wi-Fi and press the orange AI button or tap Buddy. The device waits for a valid clock, calls `POST /device/{id}/session/start`, checks the returned identity and joins the assigned channel. `GB_SESSION` logs the channel, device UID, agent UID and agent ID. An HTTP 401 on the device API points to the GigBuddy key. A WHIP 401 points to the Agora project credentials or gateway.
+2. Start a test job by voice, answer the consent prompt, then ask for the next step. The device polls `/screen?since=<version>` every second during a visit and every five seconds when idle. A 204 keeps the current screen and any signature strokes. The **Chat** button shows the latest messages supplied by the agent.
+3. For extra work, review the item and price, then tap **Approve** or **Reject**. The first tap locks both buttons while the request is pending. On a connection error the device offers a retry.
+4. Review the agreement line items and total, tap **Add signature**, draw in the pad, then tap **Sign**. The signed PDF URL becomes a scannable QR. An already-signed reply recovers the same URL. **Home** returns to the dashboard and **Job** reopens the current card.
+5. Press the AI button again to stop. Audio closes locally and the device requests `/session/stop`. It retries an unconfirmed stop when connectivity returns. Starting another visit uses a fresh server-assigned channel.
 
-Short-click the top orange **AI** button to start or stop a conversation. It uses
-the BSP's `BSP_BUTTON_AI` (GPIO 7) and the same control path as the touchscreen.
-Repeated commands are ignored while starting or stopping; before pairing it
-does not start a session, and without Wi-Fi it opens setup. The compact screen
-control remains above the volume slider.
+In the current backend, signing closes the job and transcript storage on Stop looks up an open job. A local sign-then-stop run retained the PDF and saved zero transcript rows. The server needs to associate consent and transcript history with the job for that session after it closes. [Signing](../server/app/agreement.py) · [Transcript storage](../server/app/device_api.py)
 
-Tap the bulb or **Chat** to view the latest user and assistant messages when the
-agent supplies transcripts. This is a latest-message view, not a chat archive.
-The bottom slider controls speaker volume from 0 to 100 percent, including during
-conversations. Tap its speaker icon to mute and restore the last nonzero volume.
-The brightness button uses a sun icon and opens a sheet with a 10-100 percent
-slider plus Dim, Balanced and Bright presets. The last brightness is saved in
-NVS after adjustments settle and restored at startup. The header displays the
-BQ27220's battery percentage, low-charge color and charging/full indication;
-missing or unreadable battery data has an explicit placeholder.
-See [the v3 screen design and rendered previews](docs/V3_UI.md), or the
-[v2 design baseline](docs/V2_UI.md).
+The BMI270 samples acceleration at 50 Hz on the BSP's shared I²C bus. A free fall followed by impact and stillness triggers vibration and a local prompt. An online board reports the event to `/fall` and prioritizes polling for the alert. Tapping **I'm OK** requests cancellation. The server owns the escalation timer and supervisor notification. An offline board displays that it could not send an alert. Tune the `CONFIG_GIGBUDDY_FALL_*` thresholds on the actual clip and mount using `CONFIG_GIGBUDDY_IMU_LOG=y` and controlled bench traces before relying on detection.
 
-Clock synchronization runs in the background as soon as Wi-Fi gets an IP,
-using `ntp.aliyun.com` with `pool.ntp.org` as a fallback and no random startup
-delay. A cold boot still waits for valid time before HTTPS and WHIP authentication;
-the screen uses the normal connecting prompt during this wait. Once the clock is
-valid, later conversations proceed without waiting for another synchronization.
-The dashboard displays a placeholder until the clock is valid; displaying local
-time does not change the UTC clock used by authentication.
+Tap **Buddy** to open the full-screen animated avatar. **Home** returns to the dashboard. A labelled photo request opens the camera card. Tap **Snap** or say “snap” to take the picture with the left-slot camera.
 
-Only the long-lived MyBot device credential is stored locally. The pairing
-code and temporary pair token stay in memory.
+For an existing build cache, disable `ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP` and set `LV_MEM_POOL_EXPAND_SIZE_KILOBYTES=512` in the SDK configuration. The S31 echo canceller uses vector loads that fault on RTC memory. Fresh builds apply this setting automatically.
 
-Conversation startup logs `agent_id` and `conversation_id` under `BOT_STATION`,
-then the RTC channel, local UID and agent UID under `MYBOT_SESSION`. During an
-active session, `MYBOT_SESSION` repeats both IDs and the Wi-Fi/RTC connection
-state every ten seconds, so a monitor attached after startup can identify the
-current conversation. Stop logs include the conversation ID and stop reason.
-The API's bound `agent_id` and a cloud ConvoAI task ID are different identifiers;
-keep `conversation_id` and channel alongside the bound agent ID when correlating
-with cloud logs. WHIP bearer credentials are not printed.
-
-## Mosaico audio and memory
-
-PSRAM, display and ES8311 initialization use the pinned Mosaico BSP.
-Large audio rings and
-long-lived PCM buffers use external RAM; DMA buffers remain allocated by the
-Mosaico BSP and peripheral drivers. The MyBot WebRTC provider requests 48 kHz,
-16-bit mono Opus audio in both directions. The Device API conversation request
-declares Opus with a 20 ms packet interval, matching the RTC provider.
-
-To pair the device again, clear the `device_token` value in the `bot_station`
-NVS namespace before booting it. Wi-Fi settings are stored separately.
-
-Hardware acceptance still needs to check Wi-Fi provisioning, pairing and binding,
-WHIP connectivity, microphone capture, AEC performance, and speaker playback on
-the target Mosaico revision.
+The board uses PSRAM for the job UI pool, signature canvas and large audio buffers. The ES8311 uplink and downlink use 48 kHz mono Opus. Wi-Fi provisioning, brightness, battery status and the USB audio path use the upstream BSP and drivers.
 
 ## Echo cancellation
 

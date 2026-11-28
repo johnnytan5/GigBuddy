@@ -4,6 +4,7 @@
 
 typedef enum {
     APP_IDLE,
+    APP_NEEDS_CONFIG,
     APP_WAITING_FOR_WIFI,
     APP_SYNCING_TIME,
     APP_VERIFYING_BINDING,

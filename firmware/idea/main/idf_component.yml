@@ -1,0 +1,6 @@
+dependencies:
+  idf: ">=6.2"
+  espressif/esp_capture: "~1.0"
+  espressif/esp_audio_codec: "~2.5"
+  espressif/esp_codec_dev: "~1.6"
+  espressif/cjson: "^1.7"

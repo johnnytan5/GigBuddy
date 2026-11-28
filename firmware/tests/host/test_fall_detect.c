@@ -71,6 +71,13 @@ int main(void)
     assert(falls == 0 && "free-fall with no impact is not reported");
 
     reset();
+    feed(0.2f, 200);
+    feed(1.0f, d.cfg.impact_window_ms + DT);
+    feed(3.5f, DT);
+    feed(1.0f, 3000);
+    assert(falls == 0 && "an impact after the window is too late");
+
+    reset();
     fall_trace();
     fall_trace();
     assert(falls == 2 && "detector re-arms after a fall");
