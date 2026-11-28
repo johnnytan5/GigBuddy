@@ -5,6 +5,12 @@ dependencies:
       path: third_party/esp-webrtc-solution/components/av_render
       type: local
     version: 1.1.0
+  esp-mosaico-bsp:
+    dependencies: []
+    source:
+      path: third_party/esp-mosaico-bsp/components/esp-mosaico-bsp
+      type: local
+    version: 0.2.0
   espressif/bmi270_sensor:
     component_hash: 1df6b8702743f56ca265928d1ead6a2ae8867a0b313ecd5f9ddde08ba8980c1b
     dependencies:
@@ -536,7 +542,7 @@ dependencies:
       - if: target in [esp32p4, esp32s3, esp32s31]
       version: 2.5.*
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     targets:
     - esp32p4
@@ -827,6 +833,12 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 9.5.0
+  mosaico_module_mgr:
+    dependencies: []
+    source:
+      path: third_party/esp-mosaico-bsp/components/mosaico_module_mgr
+      type: local
+    version: 0.1.0
   tempotian/media_lib_utils:
     dependencies:
     - name: espressif/media_lib_sal
@@ -837,6 +849,7 @@ dependencies:
       type: local
     version: 0.9.0
 direct_dependencies:
+- esp-mosaico-bsp
 - espressif/bmi270_sensor
 - espressif/bmm150
 - espressif/bq27220
@@ -852,6 +865,7 @@ direct_dependencies:
 - espressif/esp_libsrtp
 - espressif/esp_lvgl_adapter
 - espressif/esp_peer
+- espressif/esp_video
 - espressif/esp_video_codec
 - espressif/esp_websocket_client
 - espressif/media_lib_sal
@@ -860,8 +874,9 @@ direct_dependencies:
 - espressif/usb_device_uac
 - idf
 - lvgl/lvgl
+- mosaico_module_mgr
 - tempotian/av_render
 - tempotian/media_lib_utils
-manifest_hash: da1fb121052ab21cc32ea7bd9e9c2650c3d02abcbcce58f4cc686da8f364bba1
+manifest_hash: dc3e0e3efc088ba9d22c9fdea5f6e2c739fa9b2e5011e4b3cb44ab732f38e3ee
 target: esp32s31
 version: 3.0.0

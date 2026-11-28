@@ -33,6 +33,12 @@ int main(void)
     assert(screen_parse("{\"version\":3,\"view\":\"alert\",\"data\":{\"text\":\"Are you OK?\",\"seconds\":15}}", &v));
     assert(v.kind == VIEW_ALERT && v.seconds == 15 && strcmp(v.text, "Are you OK?") == 0);
 
+    assert(screen_parse("{\"version\":10,\"view\":\"photo\",\"data\":{\"id\":\"ph_7\",\"kind\":\"old_part\",\"note\":\"capacitor 35uF\",\"capture\":true}}", &v));
+    assert(v.kind == VIEW_PHOTO && strcmp(v.id, "ph_7") == 0 && strcmp(v.photo_kind, "old_part") == 0);
+    assert(strcmp(v.note, "capacitor 35uF") == 0 && v.capture);
+    assert(screen_parse("{\"version\":11,\"view\":\"photo\",\"data\":{\"id\":\"ph_8\",\"kind\":\"before\",\"note\":\"\",\"capture\":false}}", &v));
+    assert(!v.capture);
+
     assert(screen_parse("{\"version\":4,\"view\":\"idle\",\"data\":{}}", &v) && v.kind == VIEW_IDLE);
     assert(screen_parse("{\"version\":5,\"view\":\"step\"}", &v) && v.kind == VIEW_STEP && v.title[0] == '\0');
 

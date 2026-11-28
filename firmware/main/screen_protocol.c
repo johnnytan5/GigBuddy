@@ -17,7 +17,7 @@ static double get_num(const cJSON *obj, const char *key)
     return cJSON_IsNumber(item) ? item->valuedouble : 0.0;
 }
 
-static const char *const VIEW_NAMES[] = {"idle", "step", "approval", "agreement", "qr", "alert"};
+static const char *const VIEW_NAMES[] = {"idle", "step", "approval", "agreement", "qr", "alert", "photo"};
 
 bool screen_parse(const char *json, screen_view_t *out)
 {
@@ -57,6 +57,9 @@ bool screen_parse(const char *json, screen_view_t *out)
         copy_str(data, "url", out->url, sizeof(out->url));
         copy_str(data, "caption", out->caption, sizeof(out->caption));
         copy_str(data, "text", out->text, sizeof(out->text));
+        copy_str(data, "kind", out->photo_kind, sizeof(out->photo_kind));
+        copy_str(data, "note", out->note, sizeof(out->note));
+        out->capture = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(data, "capture"));
         const cJSON *lines = cJSON_GetObjectItemCaseSensitive(data, "lines");
         const cJSON *line;
         cJSON_ArrayForEach(line, lines) {

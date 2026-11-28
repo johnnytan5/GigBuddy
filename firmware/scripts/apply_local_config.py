@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-SETTING = re.compile(r"^(CONFIG_MYBOT_[A-Z0-9_]+)=")
-UNSET = re.compile(r"^# (CONFIG_MYBOT_[A-Z0-9_]+) is not set$")
+SETTING = re.compile(r"^(CONFIG_(?:MYBOT|GIGBUDDY)_[A-Z0-9_]+)=")
+UNSET = re.compile(r"^# (CONFIG_(?:MYBOT|GIGBUDDY)_[A-Z0-9_]+) is not set$")
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
         if match:
             overrides[match.group(1)] = line
         elif line.strip() and not line.lstrip().startswith("#"):
-            raise SystemExit("sdkconfig.local may only contain CONFIG_MYBOT_* settings")
+            raise SystemExit("sdkconfig.local may only contain CONFIG_MYBOT_* or CONFIG_GIGBUDDY_* settings")
 
     lines = []
     for line in generated.read_text().splitlines():

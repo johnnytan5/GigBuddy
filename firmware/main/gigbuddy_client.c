@@ -38,8 +38,8 @@ static esp_err_t on_event(esp_http_client_event_t *event)
 }
 
 /* On success *body is a heap string the caller frees. */
-static esp_err_t request(esp_http_client_method_t method, const char *path, const char *json,
-                         char **body, int *status, int timeout_ms)
+static esp_err_t request_raw(esp_http_client_method_t method, const char *path, const char *data, size_t data_len,
+                             const char *content_type, char **body, int *status, int timeout_ms)
 {
     char url[256];
     if (snprintf(url, sizeof(url), "%s/device/%s%s", CONFIG_GIGBUDDY_API_BASE,
@@ -59,9 +59,9 @@ static esp_err_t request(esp_http_client_method_t method, const char *path, cons
     esp_http_client_handle_t client = esp_http_client_init(&config);
     esp_err_t result = client ? esp_http_client_set_header(client, "X-Device-Key", CONFIG_GIGBUDDY_DEVICE_KEY)
                               : ESP_ERR_NO_MEM;
-    if (result == ESP_OK && json) {
-        esp_http_client_set_header(client, "Content-Type", "application/json");
-        result = esp_http_client_set_post_field(client, json, strlen(json));
+    if (result == ESP_OK && data) {
+        esp_http_client_set_header(client, "Content-Type", content_type);
+        result = esp_http_client_set_post_field(client, data, (int)data_len);
     }
     if (result == ESP_OK) {
         result = esp_http_client_perform(client);
@@ -80,6 +80,12 @@ static esp_err_t request(esp_http_client_method_t method, const char *path, cons
     }
     *body = r.body;
     return ESP_OK;
+}
+
+static esp_err_t request(esp_http_client_method_t method, const char *path, const char *json,
+                         char **body, int *status, int timeout_ms)
+{
+    return request_raw(method, path, json, json ? strlen(json) : 0, "application/json", body, status, timeout_ms);
 }
 
 static esp_err_t simple(esp_http_client_method_t method, const char *path, const char *json, int ok_status)
@@ -200,4 +206,19 @@ esp_err_t gb_post_sign(const char *agreement_id, const char *strokes_json, char 
 esp_err_t gb_post_fall(void)
 {
     return simple(HTTP_METHOD_POST, "/fall", NULL, 202);
+}
+
+esp_err_t gb_post_photo(const char *ref, const uint8_t *jpeg, size_t len)
+{
+    char path[48];
+    snprintf(path, sizeof(path), ref && *ref ? "/photo?ref=%s" : "/photo", ref ? ref : "");
+    char *body = NULL;
+    int status = 0;
+    esp_err_t result = request_raw(HTTP_METHOD_POST, path, (const char *)jpeg, len, "image/jpeg", &body, &status, 20000);
+    free(body);
+    if (result == ESP_OK && status != 200) {
+        ESP_LOGW(TAG, "photo upload HTTP %d", status);
+        return ESP_FAIL;
+    }
+    return result;
 }

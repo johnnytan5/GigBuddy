@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "avatar.h"
+#include "camera.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -27,7 +28,7 @@
 #define C_RED 0xE5484D
 #define C_BTN 0x2A2F3A
 
-typedef enum { JOB_ACTION, JOB_SIGN } job_kind_t;
+typedef enum { JOB_ACTION, JOB_SIGN, JOB_PHOTO } job_kind_t;
 typedef struct {
     job_kind_t kind;
     char action[12];
@@ -44,6 +45,7 @@ static strokes_t strokes;
 static QueueHandle_t jobs;
 static uint32_t peek_until;
 static int seconds_left;
+static char last_shot[24]; /* photo ref already captured, so a repeated view does not shoot twice */
 
 /* ---------- worker: HTTP off the LVGL thread ---------- */
 
@@ -58,6 +60,14 @@ static void worker(void *arg)
         if (job.kind == JOB_ACTION) {
             esp_err_t r = gb_post_action(job.action, job.ref);
             ESP_LOGI(TAG, "action %s %s: %s", job.action, job.ref, esp_err_to_name(r));
+        } else if (job.kind == JOB_PHOTO) {
+            const uint8_t *jpeg = NULL;
+            size_t len = 0;
+            esp_err_t r = camera_snap_jpeg(&jpeg, &len);
+            if (r == ESP_OK) {
+                r = gb_post_photo(job.ref, jpeg, len);
+            }
+            ESP_LOGI(TAG, "photo %s: %s", job.ref, esp_err_to_name(r));
         } else {
             char url[200];
             esp_err_t r = gb_post_sign(job.ref, job.json, url, sizeof(url));
@@ -142,6 +152,34 @@ static void on_fall_ok(lv_event_t *e)
     enqueue(JOB_ACTION, "fall_ok", "", NULL);
     cur.kind = VIEW_IDLE; /* go back to the avatar right away; the server confirms on the next poll */
     lv_obj_add_flag(panel, LV_OBJ_FLAG_HIDDEN);
+}
+
+static const char *photo_label(const char *kind)
+{
+    static const char *const map[][2] = {{"before", "BEFORE"}, {"after", "AFTER"}, {"old_part", "OLD PART"},
+                                         {"new_part", "NEW PART"}, {"damage", "DAMAGE"}, {"reading", "READING"}};
+    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); ++i) {
+        if (strcmp(kind, map[i][0]) == 0) {
+            return map[i][1];
+        }
+    }
+    return "PHOTO";
+}
+
+static void shoot(void)
+{
+    if (strcmp(last_shot, cur.id) == 0) {
+        return;
+    }
+    snprintf(last_shot, sizeof(last_shot), "%s", cur.id);
+    disable_children(panel);
+    enqueue(JOB_PHOTO, "photo", cur.id, NULL);
+}
+
+static void on_snap(lv_event_t *e)
+{
+    (void)e;
+    shoot();
 }
 
 static void clear_signature(void)
@@ -292,6 +330,16 @@ static void render(void)
         text(panel, cur.caption, &lv_font_montserrat_20, C_TEXT, 400);
         break;
     }
+    case VIEW_PHOTO:
+        text(panel, "PHOTO", &lv_font_montserrat_20, C_MUTED, 70);
+        text(panel, photo_label(cur.photo_kind), &lv_font_montserrat_40, C_ACCENT, 110);
+        text(panel, cur.note, &lv_font_montserrat_28, C_TEXT, 175);
+        text(panel, "Point the camera, then tap Snap", LV_FONT_DEFAULT, C_MUTED, 260);
+        button(panel, LV_SYMBOL_IMAGE " Snap", C_GREEN, 200, 90, LV_ALIGN_BOTTOM_MID, 0, -80, on_snap);
+        if (cur.capture) {
+            shoot();
+        }
+        break;
     case VIEW_ALERT:
         lv_obj_set_style_bg_opa(panel, LV_OPA_TRANSP, 0); /* alarmed Buddy stays visible behind */
         text(panel, cur.text, &lv_font_montserrat_28, C_TEXT, 50);
@@ -353,6 +401,9 @@ void views_tick(const app_snapshot_t *state, bool visible)
         bool same = next.kind == cur.kind && strcmp(next.id, cur.id) == 0 && next.n == cur.n &&
                     strcmp(next.url, cur.url) == 0 && strcmp(next.text, cur.text) == 0 && next.kind != VIEW_IDLE;
         cur = next;
+        if (same && cur.kind == VIEW_PHOTO && cur.capture) {
+            shoot();
+        }
         if (!same) {
             render(); /* re-rendering an identical view would wipe a half-drawn signature */
         }

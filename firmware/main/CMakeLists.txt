@@ -6,9 +6,9 @@ idf_component_register(
          "usb_capture.c" "ui.c" "pair_code_font.c" "agora_auth.c" "agora_signaling.c"
          "stream_messages.c" "webrtc.c"
          "gigbuddy_client.c" "screen_protocol.c" "screen_poll.c" "views_logic.c"
-         "avatar.c" "views.c" "fall_detect.c" "imu.c"
+         "avatar.c" "views.c" "fall_detect.c" "imu.c" "camera.c"
     INCLUDE_DIRS "."
-    REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
+    REQUIRES esp-mosaico-bsp mosaico_module_camera esp_driver_jpeg esp_webrtc esp_peer av_render media_lib_utils
              esp_capture esp_audio_codec esp_codec_dev usb_device_uac
              esp_event esp_wifi esp_netif esp_http_client esp_timer esp_app_format
              nvs_flash espressif__cjson espressif__esp-sr espressif__esp_audio_effects

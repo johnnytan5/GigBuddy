@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 
-typedef enum { VIEW_IDLE, VIEW_STEP, VIEW_APPROVAL, VIEW_AGREEMENT, VIEW_QR, VIEW_ALERT } view_kind_t;
+typedef enum { VIEW_IDLE, VIEW_STEP, VIEW_APPROVAL, VIEW_AGREEMENT, VIEW_QR, VIEW_ALERT, VIEW_PHOTO } view_kind_t;
 
 typedef struct {
     int version;
@@ -12,6 +12,8 @@ typedef struct {
     char lines[8][65];
     int line_count;
     double price_rm, total_rm;
+    char photo_kind[16], note[97];
+    bool capture; /* photo view: shoot now without waiting for a tap */
 } screen_view_t;
 
 /* Parse the server's screen JSON. False on malformed JSON or unknown view. Strings are truncated to fit. */
