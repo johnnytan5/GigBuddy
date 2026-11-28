@@ -97,10 +97,31 @@ async def pick_llm(s: Settings) -> dict:
     return s.llm_fallback
 
 
+def asr_tts(s: Settings) -> tuple[list[str], dict, dict]:
+    """Agora managed presets + asr/tts blocks. Managed stages need no vendor key."""
+    presets = []
+    lang = s.asr_language
+    if s.asr_vendor == "assemblyai":
+        asr = {"vendor": "assemblyai", "language": lang, "params": {"api_key": s.assemblyai_api_key, "language": lang}}
+    elif s.asr_vendor == "ares":
+        asr = {"vendor": "ares", "language": lang}
+    else:
+        presets.append("deepgram_nova_3")
+        asr = {"vendor": "deepgram", "params": {"language": lang}}
+    if s.tts_vendor:
+        tts = {"vendor": s.tts_vendor, "params": json.loads(s.tts_params or "{}")}
+    else:
+        presets.append("minimax_speech_2_6_turbo")
+        tts = {"vendor": "minimax", "params": {"voice_setting": {"voice_id": s.tts_voice}}}
+    return presets, asr, tts
+
+
 def build_join_body(s: Settings, device_id: str, channel: str, token: str, llm: dict | None = None) -> dict:
     llm = llm or primary_llm(s)
+    presets, asr, tts = asr_tts(s)
     return {
         "name": channel,
+        **({"preset": ",".join(presets)} if presets else {}),
         "properties": {
             "channel": channel,
             "token": token,
@@ -110,8 +131,8 @@ def build_join_body(s: Settings, device_id: str, channel: str, token: str, llm: 
             "idle_timeout": 120,
             "advanced_features": {"enable_tools": True},
             "parameters": {"data_channel": "datastream"},
-            "asr": {"vendor": "ares", "language": s.asr_language},
-            "tts": {"vendor": s.tts_vendor, "params": json.loads(s.tts_params or "{}")},
+            "asr": asr,
+            "tts": tts,
             "llm": {
                 "url": llm["url"],
                 "api_key": llm["api_key"],

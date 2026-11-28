@@ -123,3 +123,23 @@ def test_llm_reasoning_effort_passed(monkeypatch):
 
 def test_llm_reasoning_effort_omitted_by_default():
     assert "reasoning_effort" not in body()["properties"]["llm"]["params"]
+
+
+def test_managed_presets(monkeypatch):
+    monkeypatch.setenv("TTS_VENDOR", "")
+    get_settings.cache_clear()
+    b = body()
+    assert b["preset"] == "deepgram_nova_3,minimax_speech_2_6_turbo"
+    assert b["properties"]["asr"] == {"vendor": "deepgram", "params": {"language": "en-US"}}
+    assert b["properties"]["tts"]["params"]["voice_setting"]["voice_id"] == "English_captivating_female1"
+    assert "api_key" in b["properties"]["llm"]  # LLM stays BYOK (Muse/OpenRouter)
+
+
+def test_assemblyai_asr(monkeypatch):
+    monkeypatch.setenv("ASR_VENDOR", "assemblyai")
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "aai")
+    get_settings.cache_clear()
+    b = body()
+    assert "preset" not in b  # TTS is BYOK microsoft in conftest, ASR is BYOK assemblyai
+    assert b["properties"]["asr"] == {"vendor": "assemblyai", "language": "en-US",
+                                      "params": {"api_key": "aai", "language": "en-US"}}

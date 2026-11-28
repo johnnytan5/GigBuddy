@@ -17,8 +17,11 @@ DEFAULTS = {
     "llm_model": "openai/gpt-4o-mini",
     "vision_model": "openai/gpt-4o-mini",
     "asr_language": "en-US",
-    "tts_vendor": "",
+    "asr_vendor": "deepgram",  # deepgram (Agora managed) | assemblyai (BYOK) | ares
+    "assemblyai_api_key": "",
+    "tts_vendor": "",  # empty = Agora managed MiniMax; else BYOK vendor + TTS_PARAMS
     "tts_params": "{}",
+    "tts_voice": "English_captivating_female1",
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "db_path": "./gigbuddy.db",
@@ -46,8 +49,11 @@ class Settings:
     llm_model: str
     vision_model: str
     asr_language: str
+    asr_vendor: str
+    assemblyai_api_key: str
     tts_vendor: str
     tts_params: str
+    tts_voice: str
     telegram_bot_token: str
     telegram_chat_id: str
     db_path: str
